@@ -51,8 +51,17 @@
           <h2>Studio</h2>
           <p class="section-intro">Shape the mix: independent layer volumes, binaural carrier and beat, timer, fades and visualization. Open the studio from the player below.</p>
           <div class="viz">
-            <div class="viz__stage">Visualization renders here in a later phase.</div>
-            <p class="viz__note">Animations are slow by design and never flash at the beat rate. Reduced-motion is respected.</p>
+            <div class="viz__stage">
+              <canvas
+                id="viz-canvas"
+                class="viz__canvas"
+                width="600"
+                height="320"
+                role="img"
+                aria-label="Ambient visualization. Decorative and illustrative only."
+              ></canvas>
+            </div>
+            <p class="viz__note">Animations are slow by design and never flash at the beat rate. Reduced-motion is respected, and the cymatic and audio-reactive modes are illustrative only, not a picture of brain activity or literal physics.</p>
           </div>
         </section>
 

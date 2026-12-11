@@ -30,8 +30,19 @@ export const PLAYBACK = Object.freeze({
   STOPPED: 'stopped',
 });
 
-/** Visualization modes the visuals phase will render (read-only here). */
-export const VIZ_MODES = Object.freeze(['none', 'waveform', 'lissajous', 'chladni']);
+/**
+ * Visualization modes the visual-manager renders (read-only here). Selecting a
+ * mode only flips this field; it never touches the audio engine. 'atmosphere'
+ * is the calm default; 'audio-reactive' is optional and taps the mixer output
+ * through a read-only AnalyserNode.
+ */
+export const VIZ_MODES = Object.freeze([
+  'none',
+  'atmosphere',
+  'cymatic',
+  'nature',
+  'audio-reactive',
+]);
 
 function makeLayer(overrides = {}) {
   return {

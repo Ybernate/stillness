@@ -23,11 +23,27 @@ const TIMER_OPTIONS = [
 ];
 
 const VIZ_OPTIONS = [
-  { value: 'none', label: 'None' },
-  { value: 'waveform', label: 'Waveform' },
-  { value: 'lissajous', label: 'Lissajous' },
-  { value: 'chladni', label: 'Standing wave' },
+  { value: 'none', label: 'None (audio only)' },
+  { value: 'atmosphere', label: 'Living atmosphere' },
+  { value: 'cymatic', label: 'Cymatic pattern (illustrative)' },
+  { value: 'nature', label: 'Nature scene' },
+  { value: 'audio-reactive', label: 'Audio-reactive (illustrative)' },
 ];
+
+/**
+ * Short honesty notes shown under the visualization selector. The cymatic and
+ * audio-reactive modes are explicitly labeled illustrative so they are never
+ * read as literal physics or "brain activity".
+ */
+const VIZ_NOTES = {
+  none: 'Visuals off. Audio keeps playing.',
+  atmosphere: 'Slow, calm gradients. No flashing and no beat-synced pulsing.',
+  cymatic:
+    'Illustrative only: a Chladni-style nodal pattern. It is not a picture of brain activity or the literal physics of a binaural beat.',
+  nature: 'A procedurally drawn scene. No photos or heavy assets are loaded.',
+  'audio-reactive':
+    'Illustrative only: driven by a read-only analyser of the output mix. The per-ear traces show each channel; with headphones the ears never physically mix, so the combined trace is the monaural (in-air) sum, not what either ear receives.',
+};
 
 export class StudioControls {
   /**
@@ -285,7 +301,15 @@ export class StudioControls {
     );
     field.append(lab, select);
     group.append(field);
+
+    // Honest note that updates with the selected mode (illustrative labels).
+    const note = document.createElement('p');
+    note.className = 'disclaimer';
+    note.dataset.role = 'viz-note';
+    group.append(note);
+
     this._els.vizSelect = select;
+    this._els.vizNote = note;
     return group;
   }
 
@@ -380,8 +404,10 @@ export class StudioControls {
     if (this._els.fadeReadout && state.timer) {
       this._els.fadeReadout.textContent = `${state.timer.fadeOutSeconds ?? 1.5} s`;
     }
-    if (this._els.vizSelect) this._els.vizSelect.value = state.visualization || 'none';
+    const mode = state.visualization || 'none';
+    if (this._els.vizSelect) this._els.vizSelect.value = mode;
+    if (this._els.vizNote) this._els.vizNote.textContent = VIZ_NOTES[mode] || VIZ_NOTES.none;
   }
 }
 
-export { TIMER_OPTIONS, VIZ_OPTIONS };
+export { TIMER_OPTIONS, VIZ_OPTIONS, VIZ_NOTES };

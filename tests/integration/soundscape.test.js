@@ -135,7 +135,7 @@ describe('selecting a soundscape through AppState', () => {
   it('does NOT reset unrelated settings when selecting a soundscape', () => {
     // Establish some unrelated user settings first.
     state.setMasterVolume(33);
-    state.setVisualization('chladni');
+    state.setVisualization('cymatic');
     state.toggleFavorite('deep-work');
     state.setTimer({ durationSeconds: 1800 });
     state.setPlayback(PLAYBACK.PLAYING);
@@ -148,7 +148,7 @@ describe('selecting a soundscape through AppState', () => {
     expect(after.activeSoundscapeId).toBe('ocean-meditation');
     // ...but master volume, visualization, favorites, timer, playback survive.
     expect(after.masterVolume).toBe(33);
-    expect(after.visualization).toBe('chladni');
+    expect(after.visualization).toBe('cymatic');
     expect(after.favorites).toContain('deep-work');
     expect(after.timer.durationSeconds).toBe(1800);
     expect(after.playback).toBe(PLAYBACK.PLAYING);

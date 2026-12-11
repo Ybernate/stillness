@@ -53,6 +53,18 @@ export class AudioSession {
   }
 
   /**
+   * A read-only AnalyserNode tapped off the mixer master bus, for the visual
+   * layer. Returns null until the graph exists (i.e. before the first start).
+   * Handing out the analyser does NOT give the visuals any control over audio:
+   * the node is a parallel measurement sink, and the visual layer only ever
+   * reads data from it.
+   */
+  getAnalyser(opts) {
+    if (!this.mixer) return null;
+    return this.mixer.tapAnalyser(opts);
+  }
+
+  /**
    * Build the graph (once) and start playback with a scheduled fade-in.
    * No-op if already running (duplicate-playback guard).
    */

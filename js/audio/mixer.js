@@ -60,6 +60,38 @@ export class Mixer {
     }
     this.masterGain.connect(this.limiter);
     this.limiter.connect(destination);
+
+    // Lazily-created read-only analyser tap (see tapAnalyser()).
+    this._analyser = null;
+  }
+
+  /**
+   * Return an AnalyserNode connected in PARALLEL off the master bus for visuals.
+   *
+   * This is a READ-ONLY measurement tap: the analyser is a passthrough that we
+   * never connect to any destination, so it cannot alter the audible signal or
+   * the existing routing (layers -> master -> limiter -> destination stays
+   * exactly as built). The visual layer reads frequency/time-domain data from
+   * it; it must never call any control method on the mixer or session. The tap
+   * is created once and reused.
+   *
+   * @param {object} [opts]
+   * @param {number} [opts.fftSize=2048]
+   * @param {number} [opts.smoothingTimeConstant=0.8]
+   * @returns {AnalyserNode}
+   */
+  tapAnalyser({ fftSize = 2048, smoothingTimeConstant = 0.8 } = {}) {
+    if (this._analyser) return this._analyser;
+    const analyser = this.context.createAnalyser();
+    if ('fftSize' in analyser) analyser.fftSize = fftSize;
+    if ('smoothingTimeConstant' in analyser) {
+      analyser.smoothingTimeConstant = smoothingTimeConstant;
+    }
+    // Parallel tap off the master gain: the main master -> limiter -> output
+    // path is untouched; the analyser is a dead-end sink used only to measure.
+    this.masterGain.connect(analyser);
+    this._analyser = analyser;
+    return analyser;
   }
 
   /** The input node a layer should connect its output into. */
@@ -118,6 +150,14 @@ export class Mixer {
       this.limiter.disconnect();
     } catch {
       /* already disconnected */
+    }
+    if (this._analyser) {
+      try {
+        this._analyser.disconnect();
+      } catch {
+        /* already disconnected */
+      }
+      this._analyser = null;
     }
   }
 

@@ -31,6 +31,7 @@ import { SoundscapesView } from './ui/soundscapes.js';
 import { PlayerView } from './ui/player.js';
 import { StudioControls } from './ui/controls.js';
 import { SessionTimer } from './ui/session-timer.js';
+import { VisualManager } from './visuals/visual-manager.js';
 
 /**
  * Build and wire the whole app. Returns the controller (handy for tests).
@@ -57,7 +58,8 @@ export async function createApp(opts = {}) {
   // 2. State, seeded from saved preferences (never from audio data).
   const state = new AppState({
     favorites: prefs.getFavorites(),
-    visualization: prefs.getVisualization('none'),
+    // 'atmosphere' is the calm default visualization; a saved preference wins.
+    visualization: prefs.getVisualization('atmosphere'),
     masterVolume: prefs.getMasterVolume(70),
   });
   try {
@@ -82,7 +84,20 @@ export async function createApp(opts = {}) {
     studio: doc.getElementById ? doc.getElementById('studio-panel') : null,
     homeStart: doc.getElementById ? doc.getElementById('home-start') : null,
     favList: doc.getElementById ? doc.getElementById('favorites-list') : null,
+    vizCanvas: doc.getElementById ? doc.getElementById('viz-canvas') : null,
   };
+
+  // The visual layer is READ-ONLY with respect to audio: it is given the
+  // state-reader and a getter for the mixer's parallel analyser tap, never the
+  // session's control methods. It can switch/stop visuals without ever starting
+  // or stopping a tone.
+  const visuals = els.vizCanvas
+    ? new VisualManager({
+        canvas: els.vizCanvas,
+        getState,
+        getAnalyser: () => (session.getAnalyser ? session.getAnalyser() : null),
+      })
+    : null;
 
   const navigation = new Navigation({
     nav: els.nav,
@@ -245,7 +260,12 @@ export async function createApp(opts = {}) {
     setVisualization(mode) {
       state.setVisualization(mode);
       prefs.setVisualization(mode);
+      // Switch the visual mode. This only swaps the renderer; it never calls
+      // into the audio session, so audio keeps playing unchanged.
+      if (visuals) visuals.setMode(mode);
     },
+
+    visuals,
 
     toggleFavorite(id) {
       state.toggleFavorite(id);
@@ -341,6 +361,9 @@ export async function createApp(opts = {}) {
   };
   state.subscribe(rerender);
   rerender();
+
+  // Start the visuals in whatever mode preferences restored (default 'none').
+  if (visuals) visuals.setMode(getState().visualization || 'none');
 
   function renderFavorites() {
     if (!els.favList) return;

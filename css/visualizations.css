@@ -31,6 +31,15 @@
   height: 100%;
 }
 
+/* The live visualization canvas fills the stage. The modes themselves are
+   slow, low-brightness and never flash; reduced-motion renders one static
+   frame (handled by the visual-manager, not CSS). */
+.viz__canvas {
+  display: block;
+  border-radius: var(--radius-md);
+  background: transparent;
+}
+
 .viz__note {
   margin-top: var(--space-2);
   font-size: var(--fs-sm);
