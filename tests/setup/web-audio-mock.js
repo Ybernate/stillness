@@ -223,6 +223,18 @@ class MockAudioBufferSourceNode extends MockAudioNode {
   }
 }
 
+class MockDynamicsCompressorNode extends MockAudioNode {
+  constructor(context) {
+    super(context, 'dynamicsCompressor');
+    this.threshold = new MockAudioParam(-24);
+    this.knee = new MockAudioParam(30);
+    this.ratio = new MockAudioParam(12);
+    this.attack = new MockAudioParam(0.003);
+    this.release = new MockAudioParam(0.25);
+    this.reduction = 0;
+  }
+}
+
 class MockAnalyserNode extends MockAudioNode {
   constructor(context) {
     super(context, 'analyser');
@@ -291,6 +303,10 @@ class MockBaseAudioContext {
 
   createAnalyser() {
     return this._track(new MockAnalyserNode(this));
+  }
+
+  createDynamicsCompressor() {
+    return this._track(new MockDynamicsCompressorNode(this));
   }
 
   createBuffer(numberOfChannels, length, sampleRate = this.sampleRate) {
@@ -399,5 +415,6 @@ export {
   MockAudioBuffer,
   MockAudioBufferSourceNode,
   MockAnalyserNode,
+  MockDynamicsCompressorNode,
   MockBaseAudioContext,
 };
