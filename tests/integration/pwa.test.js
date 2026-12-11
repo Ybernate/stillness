@@ -16,6 +16,8 @@ import {
   SHELL_CACHE,
   AUDIO_CACHE,
   APP_SHELL,
+  APP_MODULES,
+  STARTUP_DATA,
   cachesToDelete,
   cleanupOldCaches,
   precacheShell,
@@ -107,6 +109,81 @@ describe('precache the app shell', () => {
     // The shell includes the navigable entry points and the main script.
     expect(keys.some((k) => k.endsWith('index.html'))).toBe(true);
     expect(keys.some((k) => k.endsWith('js/app.js'))).toBe(true);
+  });
+});
+
+/**
+ * The "works offline after first setup" guarantee only holds if the precache
+ * list covers the ENTIRE ES-module graph that index.html -> js/app.js pulls in
+ * (a browser caches a sub-module only opportunistically on first fetch, so the
+ * first offline boot would otherwise fail on an un-cached import). These tests
+ * walk the real import graph on disk and assert APP_SHELL covers every module
+ * plus the startup data catalogues, so adding a new module without precaching
+ * it fails here instead of silently breaking offline.
+ */
+describe('precache covers the full startup module graph', () => {
+  let fs;
+  let path;
+  let root;
+
+  beforeEach(async () => {
+    fs = await import('node:fs');
+    path = await import('node:path');
+    const url = await import('node:url');
+    root = path.resolve(url.fileURLToPath(import.meta.url), '..', '..', '..');
+  });
+
+  /** Walk js/app.js's static import graph on disk and return workspace-relative paths. */
+  function collectModuleGraph() {
+    const importRe = /\bfrom\s+'(\.[^']+)'/g;
+    const seen = new Set();
+    const toVisit = [path.join(root, 'js', 'app.js')];
+    while (toVisit.length) {
+      const file = toVisit.pop();
+      if (seen.has(file)) continue;
+      seen.add(file);
+      const src = fs.readFileSync(file, 'utf8');
+      let m;
+      while ((m = importRe.exec(src)) !== null) {
+        const resolved = path.resolve(path.dirname(file), m[1]);
+        if (!seen.has(resolved)) toVisit.push(resolved);
+      }
+    }
+    return [...seen].map((abs) => './' + path.relative(root, abs).split(path.sep).join('/'));
+  }
+
+  it('APP_SHELL precaches every module in app.js\'s import graph', () => {
+    const graph = collectModuleGraph();
+    // Sanity: the graph is non-trivial and starts from app.js.
+    expect(graph).toContain('./js/app.js');
+    expect(graph.length).toBeGreaterThan(10);
+    const shell = new Set(APP_SHELL);
+    const missing = graph.filter((p) => !shell.has(p));
+    expect(missing, `modules in the graph but missing from APP_SHELL: ${missing.join(', ')}`).toEqual(
+      [],
+    );
+  });
+
+  it('APP_MODULES matches the on-disk import graph exactly (no drift)', () => {
+    const graph = collectModuleGraph().sort();
+    expect([...APP_MODULES].sort()).toEqual(graph);
+  });
+
+  it('precaches every startup data catalogue the app loads at boot', () => {
+    const shell = new Set(APP_SHELL);
+    for (const data of STARTUP_DATA) {
+      expect(shell.has(data), `${data} is precached`).toBe(true);
+      // The declared catalogue must actually exist on disk.
+      const p = path.join(root, data);
+      expect(fs.existsSync(p), `${data} exists`).toBe(true);
+    }
+  });
+
+  it('every precached module and data file actually exists on disk', () => {
+    for (const asset of [...APP_MODULES, ...STARTUP_DATA]) {
+      const p = path.join(root, asset);
+      expect(fs.existsSync(p), `${asset} exists`).toBe(true);
+    }
   });
 });
 

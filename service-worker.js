@@ -42,6 +42,57 @@ const SHELL_CACHE = `stillness-shell-${SHELL_VERSION}`;
 const AUDIO_CACHE = 'stillness-audio-v1';
 
 // The precached app shell. Paths are scope-relative (served from the repo root).
+//
+// Rule 15 / "works offline after first setup": index.html loads js/app.js as a
+// single ES module, and app.js statically imports the rest of js/** (its import
+// graph). A browser only caches a sub-module opportunistically on first fetch,
+// so precaching js/app.js alone does NOT guarantee the app boots with no
+// network. To make the offline guarantee real we precache the WHOLE core module
+// graph that app.js pulls in, plus the data/*.json catalogues the app loads at
+// startup. Keep this list in sync with the import graph; the pwa integration
+// test asserts it covers every core module + startup data file.
+const APP_MODULES = [
+  './js/app.js',
+  './js/data-loader.js',
+  './js/state/app-state.js',
+  './js/audio/audio-utils.js',
+  './js/audio/audio-engine.js',
+  './js/audio/mixer.js',
+  './js/audio/binaural-engine.js',
+  './js/audio/nature-engine.js',
+  './js/audio/atmosphere-engine.js',
+  './js/audio/audio-session.js',
+  './js/meditation/breathing-engine.js',
+  './js/meditation/breathing-guide.js',
+  './js/meditation/meditation-timer.js',
+  './js/meditation/meditation-sessions.js',
+  './js/visuals/visual-manager.js',
+  './js/visuals/atmosphere-visual.js',
+  './js/visuals/cymatic-visual.js',
+  './js/visuals/nature-visual.js',
+  './js/visuals/audio-visualizer.js',
+  './js/storage/preferences.js',
+  './js/storage/preset-storage.js',
+  './js/storage/reflection-notes.js',
+  './js/storage/audio-library-storage.js',
+  './js/ui/navigation.js',
+  './js/ui/soundscapes.js',
+  './js/ui/player.js',
+  './js/ui/controls.js',
+  './js/ui/session-timer.js',
+  './js/ui/meditation-view.js',
+  './js/ui/downloads.js',
+];
+
+// JSON catalogues the app fetches during startup (createApp -> data-loader).
+// These must be cached for the first offline boot to succeed.
+const STARTUP_DATA = [
+  './data/sound-library.json',
+  './data/soundscapes.json',
+  './data/presets.json',
+  './data/meditation-sessions.json',
+];
+
 const APP_SHELL = [
   './',
   './index.html',
@@ -52,11 +103,8 @@ const APP_SHELL = [
   './css/player.css',
   './css/visualizations.css',
   './css/responsive.css',
-  './js/app.js',
-  './data/sound-library.json',
-  './data/soundscapes.json',
-  './data/presets.json',
-  './data/meditation-sessions.json',
+  ...APP_MODULES,
+  ...STARTUP_DATA,
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
 ];
@@ -234,6 +282,8 @@ export {
   SHELL_CACHE,
   AUDIO_CACHE,
   APP_SHELL,
+  APP_MODULES,
+  STARTUP_DATA,
   OFFLINE_FALLBACK,
   isShellCache,
   cachesToDelete,
