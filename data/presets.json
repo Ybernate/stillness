@@ -1,0 +1,112 @@
+{
+  "$comment": "Stillness Studio frequency presets (spec Section 9), carried over verbatim-in-spirit from the original prototype (docs/original-prototype.html) and the audit (docs/AUDIT.md). TWO honest disclaimers apply. BAND presets are labelled by brainwave BAND CATEGORY (delta/theta/alpha/beta/gamma) with APPROXIMATE ranges; they are NOT guaranteed outcomes and evidence is mixed. SYMBOLIC presets use carriers borrowed from popular 'solfeggio' labels (396/417/432/528/639 Hz); there is NO scientific evidence a specific frequency produces love, gratitude, abundance or healing - they are ritual cues only. Do NOT strengthen any claim. Band edges vary by source.",
+  "schema_version": 1,
+  "disclaimers": {
+    "band": "Band-based preset. Evidence for effects is mixed; try it and judge for yourself.",
+    "symbolic": "Symbolic preset. There is no scientific evidence that a specific frequency produces love, gratitude or abundance. The beat and carrier here are my own choices (carriers borrowed from popular \"solfeggio\" labels); use it as a ritual cue alongside the intention itself."
+  },
+  "bands": [
+    { "key": "delta", "label": "Delta", "range": "0.5\u20134 Hz", "associated": "deep sleep" },
+    { "key": "theta", "label": "Theta", "range": "4\u20138 Hz", "associated": "drowsiness, light sleep, meditative states" },
+    { "key": "alpha", "label": "Alpha", "range": "8\u201312 Hz", "associated": "relaxed wakefulness" },
+    { "key": "beta", "label": "Beta", "range": "12\u201330 Hz", "associated": "alert, active thinking" },
+    { "key": "gamma", "label": "Gamma", "range": "30+ Hz", "associated": "fast activity linked to attention" }
+  ],
+  "presets": [
+    {
+      "id": "deep-sleep",
+      "type": "band",
+      "name": "Deep sleep",
+      "beat": 2,
+      "carrier": 200,
+      "band": "delta",
+      "description": "Delta-range beat (0.5\u20134 Hz), the band linked to deep sleep.",
+      "disclaimer": "band"
+    },
+    {
+      "id": "meditation",
+      "type": "band",
+      "name": "Meditation",
+      "beat": 6,
+      "carrier": 200,
+      "band": "theta",
+      "description": "Theta-range beat (4\u20138 Hz), linked to drowsy, meditative states.",
+      "disclaimer": "band"
+    },
+    {
+      "id": "reading-relax",
+      "type": "band",
+      "name": "Reading / relax",
+      "beat": 10,
+      "carrier": 250,
+      "band": "alpha",
+      "description": "Alpha-range beat (8\u201312 Hz), linked to relaxed wakefulness.",
+      "disclaimer": "band"
+    },
+    {
+      "id": "focus-study",
+      "type": "band",
+      "name": "Focus / study",
+      "beat": 15,
+      "carrier": 300,
+      "band": "beta",
+      "description": "Low-beta beat (12\u201330 Hz), linked to alert, active thinking.",
+      "disclaimer": "band"
+    },
+    {
+      "id": "gamma-40",
+      "type": "band",
+      "name": "Gamma 40",
+      "beat": 40,
+      "carrier": 400,
+      "band": "gamma",
+      "description": "40 Hz is the best-known gamma target in research; whether beats entrain it is unsettled.",
+      "disclaimer": "band"
+    },
+    {
+      "id": "love",
+      "type": "symbolic",
+      "name": "Love",
+      "beat": 10,
+      "carrier": 528,
+      "description": "A calm alpha beat on a 528 Hz carrier, which popular tradition labels \"love\".",
+      "disclaimer": "symbolic"
+    },
+    {
+      "id": "gratitude",
+      "type": "symbolic",
+      "name": "Gratitude",
+      "beat": 8,
+      "carrier": 432,
+      "description": "Low-alpha beat on a 432 Hz carrier: a soft, settled state for a thankfulness practice.",
+      "disclaimer": "symbolic"
+    },
+    {
+      "id": "compassion",
+      "type": "symbolic",
+      "name": "Compassion",
+      "beat": 6,
+      "carrier": 639,
+      "description": "Theta beat on a 639 Hz carrier (labelled \"connection\" in popular tradition).",
+      "disclaimer": "symbolic"
+    },
+    {
+      "id": "abundance",
+      "type": "symbolic",
+      "name": "Abundance",
+      "beat": 12,
+      "carrier": 417,
+      "description": "Relaxed-but-alert beat on a 417 Hz carrier, for visualizing goals.",
+      "disclaimer": "symbolic"
+    },
+    {
+      "id": "inner-peace",
+      "type": "symbolic",
+      "name": "Inner peace",
+      "beat": 5,
+      "carrier": 396,
+      "description": "Slow theta beat on a 396 Hz carrier for quiet, release and letting go.",
+      "disclaimer": "symbolic"
+    }
+  ]
+}

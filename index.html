@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Stillness Studio - a calm, mobile-first soundscape and meditation studio. Stereo headphones recommended; keep the volume low." />
+    <meta name="theme-color" content="#5a7d5a" />
+    <title>Stillness Studio</title>
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" href="./assets/icons/icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/layout.css" />
+    <link rel="stylesheet" href="./css/components.css" />
+    <link rel="stylesheet" href="./css/player.css" />
+    <link rel="stylesheet" href="./css/visualizations.css" />
+    <link rel="stylesheet" href="./css/responsive.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <header class="app-header">
+        <h1>Stillness Studio</h1>
+        <p class="tagline">Calm soundscapes and optional binaural beats. Stereo headphones recommended; keep the volume low.</p>
+      </header>
+
+      <main class="app-main" id="views" aria-live="polite">
+        <p id="boot-status" class="visually-hidden" role="status">Loading Stillness Studio.</p>
+
+        <!-- Home -->
+        <section class="view is-active" id="view-home" data-view="home" aria-label="Home">
+          <h2>Find your stillness</h2>
+          <p class="section-intro">Start a calming soundscape in one tap, then shape it in the studio if you like.</p>
+          <button type="button" id="home-start" class="btn btn--primary btn--block">Start listening</button>
+          <div class="disclaimer" style="margin-top: 1rem">
+            <strong>Please read.</strong> Research on binaural beats is mixed and limited. Treat this as a relaxation and intention tool, not a treatment. Do not use while driving or operating machinery. If you have epilepsy, hearing problems or a psychiatric condition, check with a clinician first, and stop if anything feels uncomfortable.
+          </div>
+        </section>
+
+        <!-- Soundscapes -->
+        <section class="view" id="view-soundscapes" data-view="soundscapes" aria-label="Soundscapes" hidden>
+          <h2>Soundscapes</h2>
+          <p class="section-intro">Pick a scene. Nature recordings that are not yet bundled are marked honestly; binaural and atmosphere layers still work.</p>
+          <div class="card-grid" id="soundscape-list"></div>
+        </section>
+
+        <!-- Meditation (breathing guide + intentional sessions mount here) -->
+        <section class="view" id="view-meditation" data-view="meditation" aria-label="Meditation" hidden>
+          <h2>Meditation</h2>
+          <p class="section-intro">A slow breathing guide and intentional sessions. Your soundscape keeps playing and binaural beats stay optional. If you feel dizzy or uncomfortable, return to natural, easy breathing.</p>
+        </section>
+
+        <!-- Studio -->
+        <section class="view" id="view-studio" data-view="studio" aria-label="Studio" hidden>
+          <h2>Studio</h2>
+          <p class="section-intro">Shape the mix: independent layer volumes, binaural carrier and beat, timer, fades and visualization. Open the studio from the player below.</p>
+          <div class="viz">
+            <div class="viz__stage">
+              <canvas
+                id="viz-canvas"
+                class="viz__canvas"
+                width="600"
+                height="320"
+                role="img"
+                aria-label="Ambient visualization. Decorative and illustrative only."
+              ></canvas>
+            </div>
+            <p class="viz__note">Animations are slow by design and never flash at the beat rate. Reduced-motion is respected, and the cymatic and audio-reactive modes are illustrative only, not a picture of brain activity or literal physics.</p>
+          </div>
+        </section>
+
+        <!-- Library / Downloads -->
+        <section class="view" id="view-library" data-view="library" aria-label="Library and downloads" hidden>
+          <h2>Library &amp; downloads</h2>
+          <p class="section-intro">Your favorites, and offline downloads. A recording is only marked available offline after its file has been saved to this device and verified. Slots without a licensed recording bundled yet are shown honestly as not available.</p>
+          <h3>Favorites</h3>
+          <div id="favorites-list"></div>
+          <h3>Downloads</h3>
+          <p class="download-usage section-intro" id="downloads-usage" role="status"></p>
+          <div id="downloads-list" class="download-list"></div>
+        </section>
+      </main>
+
+      <!-- Minimal player (sticky). Hidden until a session is active. -->
+      <div class="player" id="player" hidden></div>
+
+      <!-- Expanded studio panel, toggled from the player. -->
+      <div class="studio" id="studio-panel" aria-label="Studio mixer" hidden></div>
+
+      <!-- Primary navigation. -->
+      <nav class="app-nav" id="app-nav" aria-label="Primary"></nav>
+    </div>
+
+    <noscript>Stillness Studio needs JavaScript enabled to run.</noscript>
+    <script type="module" src="./js/app.js"></script>
+    <script>
+      // Register the service worker so the app shell + downloaded recordings
+      // work offline after the first visit. First visit still needs a network.
+      // Kept out of the ES-module graph so jsdom tests never try to register.
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./service-worker.js').catch(function (err) {
+            // A failed registration must not break the page; the app still runs
+            // online, just without offline support.
+            console.warn('Service worker registration failed:', err);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

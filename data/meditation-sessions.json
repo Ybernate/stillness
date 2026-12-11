@@ -1,0 +1,217 @@
+{
+  "$comment": "Stillness Studio intentional-meditation catalogue (spec Section 8). Each session is a short, self-guided sit built around an INTENTION, not a treatment. Language is supportive, nonjudgmental and grounded: there are NO medical, therapeutic or outcome promises anywhere here, and prompts are always optional. `soundscape` references an id in data/soundscapes.json and `binaural` references a preset id in data/presets.json; both are OPTIONAL and a session is always completable with binaural disabled. `durationSeconds` is a gentle suggestion the user can change. `prompts` are optional reflective questions, never required journaling. `completion` is a quiet, calm closing line shown at the end. Categories: Gratitude, Self-compassion, Clarity, Emotional grounding, Letting go, Mindful presence, Personal reflection.",
+  "schema_version": 1,
+  "safety_note": "If you ever feel dizzy or uncomfortable, let the pacing go and return to natural, easy breathing. This is not medical advice or a treatment.",
+  "categories": [
+    "Gratitude",
+    "Self-compassion",
+    "Clarity",
+    "Emotional grounding",
+    "Letting go",
+    "Mindful presence",
+    "Personal reflection"
+  ],
+  "sessions": [
+    {
+      "id": "gratitude-small-things",
+      "category": "Gratitude",
+      "title": "Three small things",
+      "intro": "A short, settling sit to notice a few ordinary things you are glad of.",
+      "intention": "I will let myself notice what is already good.",
+      "durationSeconds": 300,
+      "soundscape": "morning-forest",
+      "binaural": "gratitude",
+      "prompts": [
+        "What is one small thing from today you are glad happened?",
+        "Who is someone you appreciate right now, and why?",
+        "What is something your body did for you today?"
+      ],
+      "completion": "Take your time coming back. Carry one of those small things with you."
+    },
+    {
+      "id": "gratitude-this-moment",
+      "category": "Gratitude",
+      "title": "Enough, for now",
+      "intro": "Rest in the sense that this moment, as it is, can be enough.",
+      "intention": "I can let this moment be enough.",
+      "durationSeconds": 420,
+      "soundscape": "inner-stillness",
+      "binaural": null,
+      "prompts": [
+        "What is here right now that you can simply appreciate?"
+      ],
+      "completion": "Whenever you are ready, open your eyes and move gently."
+    },
+    {
+      "id": "self-compassion-kind-breath",
+      "category": "Self-compassion",
+      "title": "A kinder breath",
+      "intro": "Offer yourself the same gentleness you would offer a good friend.",
+      "intention": "I can meet myself with kindness.",
+      "durationSeconds": 360,
+      "soundscape": "ocean-meditation",
+      "binaural": "compassion",
+      "prompts": [
+        "If a friend felt the way you do, what would you say to them?",
+        "Where in your body could you soften, just a little?"
+      ],
+      "completion": "You showed up for yourself here. That counts."
+    },
+    {
+      "id": "self-compassion-hard-day",
+      "category": "Self-compassion",
+      "title": "After a hard day",
+      "intro": "A quiet place to set down the weight of a difficult day without judging it.",
+      "intention": "I do not have to fix everything right now.",
+      "durationSeconds": 480,
+      "soundscape": "night-rain",
+      "binaural": null,
+      "prompts": [
+        "What would it feel like to let one thing be unfinished tonight?"
+      ],
+      "completion": "Rest is allowed. You can return to the rest whenever you like."
+    },
+    {
+      "id": "clarity-one-question",
+      "category": "Clarity",
+      "title": "Sitting with one question",
+      "intro": "Hold a single question lightly and let a little space open around it.",
+      "intention": "I can give a question room without forcing an answer.",
+      "durationSeconds": 420,
+      "soundscape": "forest-focus",
+      "binaural": "reading-relax",
+      "prompts": [
+        "What is the one question that feels most alive for you right now?",
+        "What would change if you trusted you already know a little about it?"
+      ],
+      "completion": "No answer needed today. Let it keep settling on its own."
+    },
+    {
+      "id": "clarity-clear-water",
+      "category": "Clarity",
+      "title": "Letting the water settle",
+      "intro": "When thoughts are stirred up, waiting quietly often lets them clear on their own.",
+      "intention": "I can wait, and let things settle.",
+      "durationSeconds": 360,
+      "soundscape": "deep-work",
+      "binaural": null,
+      "prompts": [],
+      "completion": "Notice whatever feels a little clearer, even if only slightly."
+    },
+    {
+      "id": "grounding-feet-and-breath",
+      "category": "Emotional grounding",
+      "title": "Feet, breath, here",
+      "intro": "A simple way to come back to the present through the body when feelings run high.",
+      "intention": "I can come back to what is steady and here.",
+      "durationSeconds": 300,
+      "soundscape": "ocean-breathing",
+      "binaural": null,
+      "prompts": [
+        "What are three things you can feel touching your body right now?",
+        "What is one sound you can hear in this room or outside it?"
+      ],
+      "completion": "You are here. The ground is still holding you up."
+    },
+    {
+      "id": "grounding-name-the-feeling",
+      "category": "Emotional grounding",
+      "title": "Naming what is here",
+      "intro": "Gently naming a feeling can make it a little easier to be with.",
+      "intention": "I can notice a feeling without being swept away by it.",
+      "durationSeconds": 420,
+      "soundscape": "rainy-reading",
+      "binaural": "meditation",
+      "prompts": [
+        "If the feeling had a name, what would you call it?",
+        "Where do you notice it in your body?"
+      ],
+      "completion": "Feelings move. Thank yourself for staying with this one for a while."
+    },
+    {
+      "id": "letting-go-open-hands",
+      "category": "Letting go",
+      "title": "Open hands",
+      "intro": "A soft practice for loosening your grip on something you have been carrying.",
+      "intention": "I can loosen my grip, even a little.",
+      "durationSeconds": 420,
+      "soundscape": "sleep-sanctuary",
+      "binaural": "inner-peace",
+      "prompts": [
+        "What is one thing you are ready to hold a little more lightly?",
+        "What might make a little more room if you set it down?"
+      ],
+      "completion": "You do not have to let go all at once. A little is enough."
+    },
+    {
+      "id": "letting-go-end-of-day",
+      "category": "Letting go",
+      "title": "Closing the day",
+      "intro": "Mark the end of the day and let it be finished, for now.",
+      "intention": "The day is done; I can let it rest.",
+      "durationSeconds": 480,
+      "soundscape": "sleep-sanctuary",
+      "binaural": "deep-sleep",
+      "prompts": [
+        "What is one thing from today you are ready to leave behind?"
+      ],
+      "completion": "The day is complete. Let yourself rest now."
+    },
+    {
+      "id": "presence-ten-breaths",
+      "category": "Mindful presence",
+      "title": "Ten quiet breaths",
+      "intro": "Follow a small handful of breaths, all the way in and all the way out.",
+      "intention": "I can give my full attention to one breath at a time.",
+      "durationSeconds": 240,
+      "soundscape": "silent-meditation",
+      "binaural": null,
+      "prompts": [],
+      "completion": "Even a few present breaths are worth something. Carry the quiet onward."
+    },
+    {
+      "id": "presence-sounds-around",
+      "category": "Mindful presence",
+      "title": "Listening outward",
+      "intro": "Rest your attention on the sounds around you, near and far, without naming them.",
+      "intention": "I can simply listen, without needing to do anything.",
+      "durationSeconds": 360,
+      "soundscape": "morning-forest",
+      "binaural": null,
+      "prompts": [
+        "What is the furthest sound you can notice?"
+      ],
+      "completion": "The sounds were here the whole time. So were you."
+    },
+    {
+      "id": "reflection-open-page",
+      "category": "Personal reflection",
+      "title": "An open page",
+      "intro": "An unstructured, open-ended sit for whatever you most need to reflect on.",
+      "intention": "I will give myself space to reflect, my own way.",
+      "durationSeconds": 600,
+      "soundscape": "inner-stillness",
+      "binaural": null,
+      "prompts": [
+        "What feels most worth your quiet attention today?",
+        "What do you want to remember from this sit?"
+      ],
+      "completion": "Whatever came up is welcome. You can note it, or simply let it be."
+    },
+    {
+      "id": "reflection-week-review",
+      "category": "Personal reflection",
+      "title": "A gentle look back",
+      "intro": "A calm, nonjudgmental look back over recent days.",
+      "intention": "I can look back with curiosity, not criticism.",
+      "durationSeconds": 480,
+      "soundscape": "rainy-reading",
+      "binaural": null,
+      "prompts": [
+        "What went better than you expected recently?",
+        "What is one thing you are learning about yourself?"
+      ],
+      "completion": "Thank yourself for the honesty. There is nothing to grade."
+    }
+  ]
+}

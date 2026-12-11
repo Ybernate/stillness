@@ -1,0 +1,106 @@
+{
+  "$comment": "Stillness Studio soundscape catalogue (spec Section 6). Each soundscape is a layered scene that REFERENCES sound-library ids (see data/sound-library.json) and never duplicates asset metadata. Layers are optional and independently removable. Binaural is OPTIONAL and NEVER mandatory: a soundscape only enables it when `binaural` is present with `enabled:true`, and the carrier/beat use the honest band/symbolic framing from data/presets.json. The atmosphere layer is an OPTIONAL procedural texture (drone/pad/chime/bowl), never a stand-in for a real recording. Because every nature slot is currently pending-acquisition (offline_available:false), the UI must surface nature layers as unavailable until a genuinely licensed file is bundled; binaural-only and atmosphere layers remain fully functional meanwhile.",
+  "schema_version": 1,
+  "soundscapes": [
+    {
+      "id": "forest-focus",
+      "name": "Forest Focus",
+      "environment": "forest",
+      "description": "A quiet woodland bed for focused, uncluttered work.",
+      "style": "minimal",
+      "nature": { "trackId": "forest-minimal", "volume": 70 },
+      "binaural": { "enabled": true, "preset": "focus-study", "carrier": 300, "beat": 15, "volume": 15 },
+      "atmosphere": null
+    },
+    {
+      "id": "rainy-reading",
+      "name": "Rainy Reading",
+      "environment": "rain",
+      "description": "Soft, steady rain for calm reading and relaxed wakefulness.",
+      "style": "minimal",
+      "nature": { "trackId": "rain-minimal", "volume": 75 },
+      "binaural": { "enabled": true, "preset": "reading-relax", "carrier": 250, "beat": 10, "volume": 12 },
+      "atmosphere": null
+    },
+    {
+      "id": "deep-work",
+      "name": "Deep Work",
+      "environment": "rain",
+      "description": "Dense rain and distant thunder with a procedural drone for long, immersive sessions.",
+      "style": "rich",
+      "nature": { "trackId": "rain-rich", "volume": 70 },
+      "binaural": { "enabled": true, "preset": "focus-study", "carrier": 300, "beat": 15, "volume": 14 },
+      "atmosphere": { "texture": "drone", "volume": 35 }
+    },
+    {
+      "id": "ocean-meditation",
+      "name": "Ocean Meditation",
+      "environment": "ocean",
+      "description": "Gentle waves with a theta beat for a settling meditative practice.",
+      "style": "minimal",
+      "nature": { "trackId": "ocean-minimal", "volume": 72 },
+      "binaural": { "enabled": true, "preset": "meditation", "carrier": 200, "beat": 6, "volume": 12 },
+      "atmosphere": null
+    },
+    {
+      "id": "inner-stillness",
+      "name": "Inner Stillness",
+      "environment": "forest",
+      "description": "A still woodland with a singing-bowl-inspired texture for quiet sitting.",
+      "style": "minimal",
+      "nature": { "trackId": "forest-minimal", "volume": 60 },
+      "binaural": { "enabled": true, "preset": "meditation", "carrier": 200, "beat": 6, "volume": 10 },
+      "atmosphere": { "texture": "bowl", "volume": 40 }
+    },
+    {
+      "id": "morning-forest",
+      "name": "Morning Forest",
+      "environment": "forest",
+      "description": "A full dawn chorus to open the day. No binaural layer.",
+      "style": "rich",
+      "nature": { "trackId": "forest-rich", "volume": 80 },
+      "binaural": null,
+      "atmosphere": null
+    },
+    {
+      "id": "night-rain",
+      "name": "Night Rain",
+      "environment": "night",
+      "description": "Night crickets under light rain for winding down.",
+      "style": "minimal",
+      "nature": { "trackId": "night-minimal", "volume": 70 },
+      "binaural": { "enabled": true, "preset": "meditation", "carrier": 200, "beat": 6, "volume": 10 },
+      "atmosphere": null
+    },
+    {
+      "id": "sleep-sanctuary",
+      "name": "Sleep Sanctuary",
+      "environment": "rain",
+      "description": "Soft rain with a delta-range beat and a warm pad for sleep. Pair with the sleep timer.",
+      "style": "minimal",
+      "nature": { "trackId": "rain-minimal", "volume": 65 },
+      "binaural": { "enabled": true, "preset": "deep-sleep", "carrier": 200, "beat": 2, "volume": 10 },
+      "atmosphere": { "texture": "pad", "volume": 30 }
+    },
+    {
+      "id": "ocean-breathing",
+      "name": "Ocean Breathing",
+      "environment": "ocean",
+      "description": "Crashing surf to pace slow breathing. Nature-and-atmosphere only, no binaural.",
+      "style": "rich",
+      "nature": { "trackId": "ocean-rich", "volume": 75 },
+      "binaural": null,
+      "atmosphere": { "texture": "pad", "volume": 35 }
+    },
+    {
+      "id": "silent-meditation",
+      "name": "Silent Meditation",
+      "environment": "forest",
+      "description": "An optional, unobtrusive chime over near-silence for an unguided sit. Nature is off by default.",
+      "style": "minimal",
+      "nature": { "trackId": "forest-minimal", "enabled": false, "volume": 40 },
+      "binaural": null,
+      "atmosphere": { "texture": "chime", "volume": 25 }
+    }
+  ]
+}

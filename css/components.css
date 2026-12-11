@@ -1,0 +1,406 @@
+/*
+ * components.css - shared UI atoms: buttons, nav items, cards, tags, status,
+ * sliders, selects, disclaimers.
+ *
+ * Every interactive control is a real control that does something; there are no
+ * decorative buttons. Touch targets are at least 44px. Status is always paired
+ * with text so colour is never the sole signal.
+ */
+
+.btn {
+  appearance: none;
+  min-height: var(--tap-target);
+  min-width: var(--tap-target);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn:hover {
+  border-color: var(--color-accent);
+}
+
+.btn--primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-weight: 600;
+}
+
+.btn--primary:hover {
+  background: var(--color-accent-strong);
+  border-color: var(--color-accent-strong);
+}
+
+.btn--block {
+  display: block;
+  width: 100%;
+}
+
+.btn[aria-pressed="true"] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Bottom-nav item: icon glyph + label, full tap height. */
+.nav-item {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--tap-target);
+  padding: var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.nav-item .nav-glyph {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.nav-item[aria-current="page"] {
+  color: var(--color-accent-strong);
+  font-weight: 600;
+}
+
+.nav-item[aria-current="page"] .nav-glyph {
+  transform: translateY(-1px);
+}
+
+/* Cards: flat surfaces, restrained rounding, a thin border instead of shadows. */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+
+.soundscape-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.soundscape-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.soundscape-card__title {
+  margin: 0;
+  font-size: var(--fs-base);
+}
+
+.soundscape-card__env {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  text-transform: capitalize;
+}
+
+.soundscape-card__desc {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.soundscape-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Tags: minimal|rich style marker. */
+.tag {
+  display: inline-block;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+.tag--rich {
+  border-color: var(--color-accent);
+  color: var(--color-accent-strong);
+}
+
+/* Status chips pair an icon/word with colour so colour is never the only cue. */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--fs-sm);
+}
+
+.status::before {
+  content: "";
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status--offline {
+  color: var(--color-ok);
+}
+.status--online {
+  color: var(--color-warn);
+}
+.status--missing {
+  color: var(--color-missing);
+}
+.status--downloading {
+  color: var(--color-focus);
+}
+.status--failed {
+  color: var(--color-danger);
+}
+
+/*
+ * Status rows that carry their own glyph + word (the downloads UI) do not need
+ * the generic colour dot: the glyph is the non-colour cue, so suppress ::before
+ * when a .status__glyph is present.
+ */
+.status:has(.status__glyph)::before {
+  display: none;
+}
+
+.status__glyph {
+  font-weight: 700;
+}
+
+/* Downloads/Library management rows. */
+.download-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.download-usage {
+  color: var(--color-text-muted);
+}
+
+.download-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.download-row__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.download-row__title {
+  font-weight: 600;
+}
+
+.download-row__help {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.download-row__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* Favorite toggle: a real button, labelled for assistive tech. */
+.favorite-toggle {
+  min-height: var(--tap-target);
+  min-width: var(--tap-target);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.favorite-toggle[aria-pressed="true"] {
+  color: var(--color-accent-strong);
+  border-color: var(--color-accent);
+}
+
+/* Form controls. */
+.field {
+  display: block;
+  margin-bottom: var(--space-4);
+}
+
+.field__label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+  margin-bottom: var(--space-1);
+}
+
+.field__value {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="range"] {
+  width: 100%;
+  min-height: var(--tap-target);
+  accent-color: var(--color-accent);
+}
+
+select {
+  min-height: var(--tap-target);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+/* Honest disclaimer blocks (band/symbolic/safety). */
+.disclaimer {
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  margin-bottom: var(--space-4);
+}
+
+.disclaimer strong {
+  color: var(--color-text);
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--tap-target);
+}
+
+/*
+ * Meditation + breathing guide.
+ *
+ * The breathing circle is a slow, calm visual pacer. Its transition is set
+ * inline per-phase by breathing-guide.js (e.g. "transform 6s ease-in-out") so
+ * it matches each breath's length. Under prefers-reduced-motion the guide
+ * removes the transition (snaps), so the fallback below also disables animation.
+ */
+.breathing-guide__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+}
+
+.breathing-guide__circle {
+  width: 9rem;
+  height: 9rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, var(--color-accent), var(--color-surface-sunken));
+  box-shadow: var(--shadow-soft);
+  transform: scale(0.45);
+  will-change: transform;
+}
+
+.breathing-guide__label {
+  font-size: var(--fs-lg);
+  color: var(--color-text);
+}
+
+.breathing-guide__count {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breathing-guide__circle {
+    transition: none !important;
+  }
+}
+
+.session-category {
+  margin-block: var(--space-4);
+}
+
+.session-card__title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-base);
+}
+
+.session-card__intro,
+.session-card__meta {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.session-detail {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.session-detail__prompts {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.session-detail__completion {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+.reflection-note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.reflection-note__text {
+  margin: 0;
+  flex: 1;
+  white-space: pre-wrap;
+}
