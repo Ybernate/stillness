@@ -246,3 +246,98 @@ select {
   gap: var(--space-3);
   min-height: var(--tap-target);
 }
+
+/*
+ * Meditation + breathing guide.
+ *
+ * The breathing circle is a slow, calm visual pacer. Its transition is set
+ * inline per-phase by breathing-guide.js (e.g. "transform 6s ease-in-out") so
+ * it matches each breath's length. Under prefers-reduced-motion the guide
+ * removes the transition (snaps), so the fallback below also disables animation.
+ */
+.breathing-guide__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+}
+
+.breathing-guide__circle {
+  width: 9rem;
+  height: 9rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, var(--color-accent), var(--color-surface-sunken));
+  box-shadow: var(--shadow-soft);
+  transform: scale(0.45);
+  will-change: transform;
+}
+
+.breathing-guide__label {
+  font-size: var(--fs-lg);
+  color: var(--color-text);
+}
+
+.breathing-guide__count {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breathing-guide__circle {
+    transition: none !important;
+  }
+}
+
+.session-category {
+  margin-block: var(--space-4);
+}
+
+.session-card__title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-base);
+}
+
+.session-card__intro,
+.session-card__meta {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.session-detail {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.session-detail__prompts {
+  margin: var(--space-2) 0;
+  padding-left: var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.session-detail__completion {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+.reflection-note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.reflection-note__text {
+  margin: 0;
+  flex: 1;
+  white-space: pre-wrap;
+}

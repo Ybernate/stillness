@@ -32,6 +32,12 @@ import { PlayerView } from './ui/player.js';
 import { StudioControls } from './ui/controls.js';
 import { SessionTimer } from './ui/session-timer.js';
 import { VisualManager } from './visuals/visual-manager.js';
+import { loadMeditationSessions } from './meditation/meditation-sessions.js';
+import { BreathingEngine } from './meditation/breathing-engine.js';
+import { BreathingGuide } from './meditation/breathing-guide.js';
+import { MeditationTimer } from './meditation/meditation-timer.js';
+import { MeditationView } from './ui/meditation-view.js';
+import { ReflectionNotes } from './storage/reflection-notes.js';
 
 /**
  * Build and wire the whole app. Returns the controller (handy for tests).
@@ -47,12 +53,19 @@ export async function createApp(opts = {}) {
   const prefs = opts.preferences || new Preferences();
   const presetStorage = opts.presetStorage || new PresetStorage();
   const session = opts.session || new AudioSession();
+  const reflectionNotes = opts.reflectionNotes || new ReflectionNotes();
 
   // 1. Load catalogues (allow injection so tests run without a network).
-  const [library, soundscapes, presets] = await Promise.all([
+  const [library, soundscapes, presets, meditation] = await Promise.all([
     loadSoundLibrary(opts.data ? { data: opts.data.library } : {}),
     loadSoundscapes(opts.data ? { data: opts.data.soundscapes } : {}),
     loadPresets(opts.data ? { data: opts.data.presets } : {}),
+    // When tests inject `data` but omit the meditation catalogue, fall back to
+    // an empty one instead of hitting the network (fetch is unavailable in
+    // jsdom). The browser path always fetches the real file.
+    loadMeditationSessions(
+      opts.data ? { data: opts.data.meditation || { sessions: [] } } : {},
+    ),
   ]);
 
   // 2. State, seeded from saved preferences (never from audio data).
@@ -85,6 +98,7 @@ export async function createApp(opts = {}) {
     homeStart: doc.getElementById ? doc.getElementById('home-start') : null,
     favList: doc.getElementById ? doc.getElementById('favorites-list') : null,
     vizCanvas: doc.getElementById ? doc.getElementById('viz-canvas') : null,
+    meditation: doc.getElementById ? doc.getElementById('view-meditation') : null,
   };
 
   // The visual layer is READ-ONLY with respect to audio: it is given the
@@ -143,6 +157,50 @@ export async function createApp(opts = {}) {
       onSavePreset: (name) => controller.saveCurrentMix(name),
     },
   });
+
+  // Breathing + meditation. The breathing engine is a pure clock/event source;
+  // the guide is purely visual; the meditation timer is a foreground countdown.
+  // None of them own audio or an AudioContext: all audio runs through the one
+  // AudioSession via the controller below, so a soundscape keeps playing and
+  // binaural stays optional throughout a sit.
+  const breathing = new BreathingEngine();
+  const breathingGuide = els.meditation ? new BreathingGuide({ container: null }) : null;
+  const meditationTimer = new MeditationTimer({
+    onTick: (remaining) => {
+      if (meditationView) meditationView.setSessionRemaining(remaining);
+    },
+    onComplete: () => controller.finishMeditationSession(),
+  });
+
+  const meditationView = els.meditation
+    ? new MeditationView({
+        root: els.meditation,
+        catalogue: meditation,
+        soundscapes: soundscapes.soundscapes,
+        getState,
+        breathingGuide,
+        actions: {
+          onBreathingPreset: (id) => controller.applyBreathingPreset(id),
+          onBreathingStart: () => controller.startBreathing(),
+          onBreathingPause: () => breathing.pause(),
+          onBreathingResume: () => breathing.resume(),
+          onBreathingEnd: () => breathing.end(),
+          onBreathingCue: (on) => controller.setBreathingCue(on),
+          onSelectSoundscape: (id) => controller._track(controller.selectAndStart(id)),
+          onToggleBinaural: (on) => controller.setLayerEnabled('binaural', on),
+          onSelectSession: (id) => controller.selectMeditationSession(id),
+          onSessionStart: (id) => controller._track(controller.startMeditationSession(id)),
+          onSessionPause: () => meditationTimer.pause(),
+          onSessionResume: () => meditationTimer.resume(),
+          onSessionFinish: () => controller.finishMeditationSession(),
+          onSaveNote: (sessionId, text) => controller.saveReflectionNote(sessionId, text),
+          onDeleteNote: (id) => controller.deleteReflectionNote(id),
+          onReturnToListening: () => navigation.show('soundscapes'),
+        },
+      })
+    : null;
+
+  if (breathingGuide) breathingGuide.connect(breathing);
 
   // 4. The controller: the single place that talks to the audio session.
   const controller = {
@@ -288,6 +346,105 @@ export async function createApp(opts = {}) {
       return record;
     },
 
+    // --- breathing + meditation --------------------------------------------
+
+    breathing,
+    meditationTimer,
+    reflectionNotes,
+
+    /** The session currently selected in the meditation view, or null. */
+    activeMeditationSessionId: null,
+    /** Whether a gentle per-phase sound cue is enabled (opt-in; default off). */
+    breathingCue: false,
+
+    applyBreathingPreset(id) {
+      breathing.applyPreset(id);
+      if (meditationView) meditationView.update();
+    },
+
+    startBreathing() {
+      breathing.start();
+    },
+
+    setBreathingCue(on) {
+      this.breathingCue = Boolean(on);
+    },
+
+    selectMeditationSession(id) {
+      const sess = meditation.byId.get(id);
+      if (!sess) return;
+      this.activeMeditationSessionId = id;
+    },
+
+    /**
+     * Start an intentional session. It applies the session's OPTIONAL soundscape
+     * (only if one is named AND different from what is already playing, so the
+     * current audio is preserved when the user kept it) and its OPTIONAL binaural
+     * preset. Binaural is NEVER forced: the session is fully completable with it
+     * off, so we only enable the layer when the session explicitly asks for it.
+     */
+    async startMeditationSession(id) {
+      const sess = meditation.byId.get(id);
+      if (!sess) return;
+      this.activeMeditationSessionId = id;
+
+      // Apply the session's soundscape only when it differs from the current
+      // one, so "keep current" audio is never needlessly restarted.
+      if (sess.soundscape && sess.soundscape !== getState().activeSoundscapeId) {
+        const soundscape = soundscapes.byId.get(sess.soundscape);
+        if (soundscape) {
+          const config = soundscapeToConfig(soundscape, library.byId);
+          // Binaural is OPTIONAL and the session - not the soundscape - decides
+          // it here. If the SESSION does not ask for binaural, strip the
+          // soundscape's binaural layer so starting a sit never forces a beat on.
+          if (!sess.binaural && config.layers) delete config.layers.binaural;
+          state.applySoundscape(config);
+        }
+      }
+
+      // Optional binaural: enable the layer + apply the preset only if the
+      // SESSION explicitly names one. Users can still toggle it off afterwards.
+      if (sess.binaural) {
+        const preset = presets.byId.get(sess.binaural);
+        if (preset) state.applyPreset(preset);
+        state.setLayerEnabled('binaural', true);
+      }
+
+      await this.ensureStarted();
+      state.setPlayback(PLAYBACK.PLAYING);
+
+      // Start the foreground meditation countdown (open-ended if no duration).
+      if (sess.durationSeconds) meditationTimer.start(sess.durationSeconds);
+      else meditationTimer.start(null);
+    },
+
+    /** Finish the session quietly: stop the countdown, show the completion. */
+    finishMeditationSession() {
+      meditationTimer.stop();
+      if (meditationView) meditationView.showCompletion();
+      // Audio is intentionally left playing; finishing a sit is not a stop.
+    },
+
+    saveReflectionNote(sessionId, text) {
+      const note = reflectionNotes.add(sessionId || this.activeMeditationSessionId, text);
+      this._renderNotesForActiveSession();
+      return note;
+    },
+
+    deleteReflectionNote(id) {
+      reflectionNotes.delete(id);
+      this._renderNotesForActiveSession();
+    },
+
+    _renderNotesForActiveSession() {
+      if (!meditationView) return;
+      const id = this.activeMeditationSessionId;
+      const notes = id ? reflectionNotes.listForSession(id) : reflectionNotes.list();
+      meditationView.renderNotes(notes);
+    },
+
+    meditationView,
+
     _startTimerIfSet() {
       const s = getState();
       if (s.timer.durationSeconds) {
@@ -346,6 +503,7 @@ export async function createApp(opts = {}) {
   soundscapesView.render();
   player.mount();
   studio.mount();
+  if (meditationView) meditationView.mount();
   renderFavorites();
 
   if (els.homeStart) {
@@ -358,6 +516,7 @@ export async function createApp(opts = {}) {
   const rerender = () => {
     player.update();
     studio.update();
+    if (meditationView) meditationView.update();
   };
   state.subscribe(rerender);
   rerender();
