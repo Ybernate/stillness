@@ -1,1 +1,8 @@
 node_modules/
+
+# Freesound dev-time acquisition secrets and cache (never commit)
+.freesound-credentials
+.env
+.env.local
+.freesound-cache/
+*.freesound.local.json
