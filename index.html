@@ -5,7 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content="Stillness Studio - a calm, mobile-first soundscape and meditation studio. Stereo headphones recommended; keep the volume low." />
+    <meta name="theme-color" content="#5a7d5a" />
     <title>Stillness Studio</title>
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" href="./assets/icons/icon-192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
     <link rel="stylesheet" href="./css/base.css" />
     <link rel="stylesheet" href="./css/layout.css" />
     <link rel="stylesheet" href="./css/components.css" />
@@ -68,9 +72,12 @@
         <!-- Library / Downloads -->
         <section class="view" id="view-library" data-view="library" aria-label="Library and downloads" hidden>
           <h2>Library &amp; downloads</h2>
-          <p class="section-intro">Your favorites, and offline downloads once licensed recordings are bundled.</p>
+          <p class="section-intro">Your favorites, and offline downloads. A recording is only marked available offline after its file has been saved to this device and verified. Slots without a licensed recording bundled yet are shown honestly as not available.</p>
           <h3>Favorites</h3>
           <div id="favorites-list"></div>
+          <h3>Downloads</h3>
+          <p class="download-usage section-intro" id="downloads-usage" role="status"></p>
+          <div id="downloads-list" class="download-list"></div>
         </section>
       </main>
 
@@ -86,5 +93,19 @@
 
     <noscript>Stillness Studio needs JavaScript enabled to run.</noscript>
     <script type="module" src="./js/app.js"></script>
+    <script>
+      // Register the service worker so the app shell + downloaded recordings
+      // work offline after the first visit. First visit still needs a network.
+      // Kept out of the ES-module graph so jsdom tests never try to register.
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./service-worker.js').catch(function (err) {
+            // A failed registration must not break the page; the app still runs
+            // online, just without offline support.
+            console.warn('Service worker registration failed:', err);
+          });
+        });
+      }
+    </script>
   </body>
 </html>

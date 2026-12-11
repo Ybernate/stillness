@@ -38,6 +38,8 @@ import { BreathingGuide } from './meditation/breathing-guide.js';
 import { MeditationTimer } from './meditation/meditation-timer.js';
 import { MeditationView } from './ui/meditation-view.js';
 import { ReflectionNotes } from './storage/reflection-notes.js';
+import { AudioLibraryStorage } from './storage/audio-library-storage.js';
+import { DownloadsView } from './ui/downloads.js';
 
 /**
  * Build and wire the whole app. Returns the controller (handy for tests).
@@ -99,7 +101,35 @@ export async function createApp(opts = {}) {
     favList: doc.getElementById ? doc.getElementById('favorites-list') : null,
     vizCanvas: doc.getElementById ? doc.getElementById('viz-canvas') : null,
     meditation: doc.getElementById ? doc.getElementById('view-meditation') : null,
+    downloadsList: doc.getElementById ? doc.getElementById('downloads-list') : null,
+    downloadsUsage: doc.getElementById ? doc.getElementById('downloads-usage') : null,
   };
+
+  // Offline download manager for the sound library. Audio BYTES go to Cache
+  // Storage (segregated from the app shell); only the user's offline *choices*
+  // are mirrored into preferences so a reload can restore them after a verify.
+  const audioLibrary =
+    opts.audioLibrary ||
+    new AudioLibraryStorage({
+      preferences: { get: (k) => prefs.get(k), set: (k, v) => prefs.set(k, v) },
+    });
+  audioLibrary.registerAll(library.sounds);
+  // Promote remembered downloads to OFFLINE only after their bytes verify.
+  audioLibrary.reconcile().then(() => {
+    if (downloadsView) downloadsView.render();
+  });
+
+  const downloadTitles = new Map(
+    library.sounds.map((s) => [s.id, s.title || s.id]),
+  );
+  const downloadsView = els.downloadsList
+    ? new DownloadsView({
+        container: els.downloadsList,
+        usageEl: els.downloadsUsage,
+        storage: audioLibrary,
+        titles: downloadTitles,
+      })
+    : null;
 
   // The visual layer is READ-ONLY with respect to audio: it is given the
   // state-reader and a getter for the mixer's parallel analyser tap, never the
@@ -208,6 +238,8 @@ export async function createApp(opts = {}) {
     session,
     timer,
     navigation,
+    audioLibrary,
+    downloadsView,
     data: { library, soundscapes, presets },
 
     // The most recent in-flight async action, so callers/tests can await the
@@ -504,6 +536,7 @@ export async function createApp(opts = {}) {
   player.mount();
   studio.mount();
   if (meditationView) meditationView.mount();
+  if (downloadsView) downloadsView.render();
   renderFavorites();
 
   if (els.homeStart) {

@@ -170,6 +170,69 @@
 .status--missing {
   color: var(--color-missing);
 }
+.status--downloading {
+  color: var(--color-focus);
+}
+.status--failed {
+  color: var(--color-danger);
+}
+
+/*
+ * Status rows that carry their own glyph + word (the downloads UI) do not need
+ * the generic colour dot: the glyph is the non-colour cue, so suppress ::before
+ * when a .status__glyph is present.
+ */
+.status:has(.status__glyph)::before {
+  display: none;
+}
+
+.status__glyph {
+  font-weight: 700;
+}
+
+/* Downloads/Library management rows. */
+.download-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.download-usage {
+  color: var(--color-text-muted);
+}
+
+.download-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+}
+
+.download-row__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.download-row__title {
+  font-weight: 600;
+}
+
+.download-row__help {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+.download-row__actions {
+  display: flex;
+  gap: var(--space-2);
+}
 
 /* Favorite toggle: a real button, labelled for assistive tech. */
 .favorite-toggle {
