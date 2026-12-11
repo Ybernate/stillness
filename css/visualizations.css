@@ -1,0 +1,46 @@
+/*
+ * visualizations.css - container styling for the (later-phase) visual canvases.
+ *
+ * The visual systems themselves land in a later phase; this file reserves the
+ * layout + reduced-motion posture so the studio can offer a visualization-mode
+ * control now without a broken or decorative surface. The canvas area simply
+ * shows a calm placeholder until the visuals phase renders into it.
+ */
+
+.viz {
+  margin-top: var(--space-4);
+}
+
+.viz__stage {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+  padding: var(--space-3);
+}
+
+.viz__stage canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.viz__note {
+  margin-top: var(--space-2);
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+/* When reduced motion is requested, the visuals phase renders a single static
+   frame. We also damp any decorative transitions here. */
+@media (prefers-reduced-motion: reduce) {
+  .viz__stage {
+    transition: none;
+  }
+}

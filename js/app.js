@@ -1,16 +1,399 @@
 /**
- * Stillness Studio — application entry point.
+ * Stillness Studio - application entry point and wiring.
  *
- * This is the module the shell (index.html) loads. It is intentionally a thin
- * bootstrap: later phases wire the state store, the Web Audio engine (binaural
- * via ChannelMergerNode, natural-sound and atmosphere layers, central mixer),
- * the visual systems, breathing/meditation, storage and the PWA. See
- * docs/AUDIT.md for the target architecture and sequence.
+ * Responsibilities:
+ *   - Build the app-state store, load the JSON catalogues, restore saved
+ *     preferences (favorites, visualization, master volume) and custom mixes.
+ *   - Mount the UI (navigation, soundscapes catalogue, minimal player, expanded
+ *     studio) and keep it in sync with state via a single subscription.
+ *   - Own the AudioSession and translate user gestures into audio actions. The
+ *     AudioContext is created ONLY on an explicit user gesture (the first
+ *     start), never at load. Visuals/UI read state; they never start audio on
+ *     their own.
+ *
+ * Selecting a soundscape applies only its layer config and never resets
+ * unrelated settings (master volume, timer, visualization, favorites).
  */
 
-export function init(root = document.getElementById('app')) {
+import { AppState, PLAYBACK } from './state/app-state.js';
+import { Preferences } from './storage/preferences.js';
+import { PresetStorage } from './storage/preset-storage.js';
+import { AudioSession } from './audio/audio-session.js';
+import {
+  loadSoundLibrary,
+  loadSoundscapes,
+  loadPresets,
+  soundscapeToConfig,
+  natureTrackMeta,
+} from './data-loader.js';
+import { Navigation } from './ui/navigation.js';
+import { SoundscapesView } from './ui/soundscapes.js';
+import { PlayerView } from './ui/player.js';
+import { StudioControls } from './ui/controls.js';
+import { SessionTimer } from './ui/session-timer.js';
+
+/**
+ * Build and wire the whole app. Returns the controller (handy for tests).
+ * @param {object} [opts]
+ * @param {Document|HTMLElement} [opts.root]
+ * @param {object} [opts.data]   preloaded { library, soundscapes, presets } (for tests)
+ * @param {AudioSession} [opts.session]
+ * @param {Preferences} [opts.preferences]
+ * @param {PresetStorage} [opts.presetStorage]
+ */
+export async function createApp(opts = {}) {
+  const doc = opts.root && opts.root.querySelector ? opts.root : document;
+  const prefs = opts.preferences || new Preferences();
+  const presetStorage = opts.presetStorage || new PresetStorage();
+  const session = opts.session || new AudioSession();
+
+  // 1. Load catalogues (allow injection so tests run without a network).
+  const [library, soundscapes, presets] = await Promise.all([
+    loadSoundLibrary(opts.data ? { data: opts.data.library } : {}),
+    loadSoundscapes(opts.data ? { data: opts.data.soundscapes } : {}),
+    loadPresets(opts.data ? { data: opts.data.presets } : {}),
+  ]);
+
+  // 2. State, seeded from saved preferences (never from audio data).
+  const state = new AppState({
+    favorites: prefs.getFavorites(),
+    visualization: prefs.getVisualization('none'),
+    masterVolume: prefs.getMasterVolume(70),
+  });
+  try {
+    state.setCustomPresets(await presetStorage.list());
+  } catch {
+    /* preset store unavailable -> empty list is fine */
+  }
+
+  const timer = new SessionTimer({
+    onTick: (remaining) => state.setTimer({ remainingSeconds: remaining }),
+    onComplete: () => controller.stop(),
+  });
+
+  const getState = () => state.getState();
+
+  // 3. UI elements (present only when a real DOM shell is mounted).
+  const els = {
+    nav: doc.getElementById ? doc.getElementById('app-nav') : null,
+    viewRoot: doc.getElementById ? doc.getElementById('views') : null,
+    catalogue: doc.getElementById ? doc.getElementById('soundscape-list') : null,
+    player: doc.getElementById ? doc.getElementById('player') : null,
+    studio: doc.getElementById ? doc.getElementById('studio-panel') : null,
+    homeStart: doc.getElementById ? doc.getElementById('home-start') : null,
+    favList: doc.getElementById ? doc.getElementById('favorites-list') : null,
+  };
+
+  const navigation = new Navigation({
+    nav: els.nav,
+    viewRoot: els.viewRoot,
+  });
+
+  const soundscapesView = new SoundscapesView({
+    container: els.catalogue,
+    soundscapes: soundscapes.soundscapes,
+    library: library.byId,
+    getFavorites: () => getState().favorites,
+    onSelect: (id) => controller._track(controller.selectAndStart(id)),
+    onToggleFavorite: (id) => controller.toggleFavorite(id),
+  });
+
+  const player = new PlayerView({
+    root: els.player,
+    getState: () => withSoundscapeName(getState(), soundscapes.byId),
+    actions: {
+      onPlayPause: () => controller._track(controller.togglePlayPause()),
+      onStop: () => controller.stop(),
+      onMasterVolume: (v) => controller.setMasterVolume(v),
+      onToggleExpand: (expanded) => {
+        if (els.studio) els.studio.hidden = !expanded;
+      },
+    },
+  });
+
+  const studio = new StudioControls({
+    root: els.studio,
+    getState,
+    presets,
+    actions: {
+      onLayerEnabled: (layer, enabled) => controller.setLayerEnabled(layer, enabled),
+      onLayerVolume: (layer, volume) => controller.setLayerVolume(layer, volume),
+      onCarrier: (hz) => controller.setCarrier(hz),
+      onBeat: (hz) => controller.setBeat(hz),
+      onPreset: (id) => controller.applyPreset(id),
+      onTimer: (seconds) => controller.setTimerDuration(seconds),
+      onSleepTimer: (on) => controller.setSleepTimer(on),
+      onFade: (seconds) => controller.setFade(seconds),
+      onVisualization: (mode) => controller.setVisualization(mode),
+      onSavePreset: (name) => controller.saveCurrentMix(name),
+    },
+  });
+
+  // 4. The controller: the single place that talks to the audio session.
+  const controller = {
+    state,
+    session,
+    timer,
+    navigation,
+    data: { library, soundscapes, presets },
+
+    // The most recent in-flight async action, so callers/tests can await the
+    // audio start/pause/resume chain that a click kicks off.
+    whenSettled: Promise.resolve(),
+
+    _track(promise) {
+      this.whenSettled = Promise.resolve(promise).catch(() => {});
+      return promise;
+    },
+
+    async ensureStarted() {
+      // AudioContext is created here, on a user gesture, and only here.
+      if (session.state !== 'running') await session.start();
+      this._applyStateToEngines();
+    },
+
+    async selectAndStart(id) {
+      const soundscape = soundscapes.byId.get(id);
+      if (!soundscape) return;
+      // Apply only this soundscape's layer config; unrelated settings persist.
+      const config = soundscapeToConfig(soundscape, library.byId);
+      state.applySoundscape(config);
+      if (config.layers.binaural && config.layers.binaural.preset) {
+        const preset = presets.byId.get(config.layers.binaural.preset);
+        if (preset) state.applyPreset(preset);
+      }
+      await this.ensureStarted();
+      state.setPlayback(PLAYBACK.PLAYING);
+      this._startTimerIfSet();
+    },
+
+    async togglePlayPause() {
+      if (getState().playback === PLAYBACK.PLAYING) {
+        await session.pause();
+        state.setPlayback(PLAYBACK.PAUSED);
+        timer.stop();
+      } else {
+        if (session.state === 'paused') await session.resume();
+        else await this.ensureStarted();
+        state.setPlayback(PLAYBACK.PLAYING);
+        this._startTimerIfSet();
+      }
+    },
+
+    stop() {
+      session.stop();
+      timer.stop();
+      state.setTimer({ remainingSeconds: null, running: false });
+      state.setPlayback(PLAYBACK.STOPPED);
+    },
+
+    setMasterVolume(v) {
+      state.setMasterVolume(v);
+      prefs.setMasterVolume(v);
+      if (session.mixer) session.mixer.setMasterGain(v / 100);
+    },
+
+    setLayerEnabled(layer, enabled) {
+      state.setLayerEnabled(layer, enabled);
+      this._applyLayerToEngine(layer);
+    },
+
+    setLayerVolume(layer, volume) {
+      state.setLayerVolume(layer, volume);
+      if (session.mixer) session.mixer.setLayerGain(layer, volume / 100);
+    },
+
+    setCarrier(hz) {
+      state.setCarrier(hz);
+      if (session.binaural) session.binaural.setCarrier(hz);
+    },
+
+    setBeat(hz) {
+      state.setBeat(hz);
+      if (session.binaural) session.binaural.setBeat(hz);
+    },
+
+    applyPreset(id) {
+      const preset = presets.byId.get(id);
+      if (!preset) return;
+      state.applyPreset(preset);
+      if (session.binaural) {
+        session.binaural.setCarrier(preset.carrier);
+        session.binaural.setBeat(preset.beat);
+      }
+    },
+
+    setTimerDuration(seconds) {
+      state.setTimer({ durationSeconds: seconds || null });
+      if (getState().playback === PLAYBACK.PLAYING) this._startTimerIfSet();
+      else {
+        timer.stop();
+        state.setTimer({ remainingSeconds: null });
+      }
+    },
+
+    setSleepTimer(on) {
+      state.setTimer({ sleepTimer: Boolean(on) });
+    },
+
+    setFade(seconds) {
+      state.setTimer({ fadeInSeconds: seconds, fadeOutSeconds: seconds });
+      session._fadeIn = seconds;
+      session._fadeOut = seconds;
+    },
+
+    setVisualization(mode) {
+      state.setVisualization(mode);
+      prefs.setVisualization(mode);
+    },
+
+    toggleFavorite(id) {
+      state.toggleFavorite(id);
+      prefs.setFavorites(getState().favorites);
+      soundscapesView.render();
+    },
+
+    async saveCurrentMix(name) {
+      const s = getState();
+      const record = await presetStorage.save({
+        name,
+        soundscapeId: s.activeSoundscapeId,
+        layers: s.layers,
+        carrier: s.carrier,
+        beat: s.beat,
+        masterVolume: s.masterVolume,
+        visualization: s.visualization,
+      });
+      state.setCustomPresets(await presetStorage.list());
+      return record;
+    },
+
+    _startTimerIfSet() {
+      const s = getState();
+      if (s.timer.durationSeconds) {
+        state.setTimer({ running: true });
+        timer.start(s.timer.durationSeconds);
+      }
+    },
+
+    /** Push the whole state into the live engines (used right after start). */
+    _applyStateToEngines() {
+      const s = getState();
+      if (session.mixer) session.mixer.setMasterGain(s.masterVolume / 100);
+      for (const layer of ['nature', 'binaural', 'atmosphere']) {
+        this._applyLayerToEngine(layer);
+      }
+      if (session.binaural) {
+        session.binaural.setCarrier(s.carrier);
+        session.binaural.setBeat(s.beat);
+      }
+    },
+
+    _applyLayerToEngine(layer) {
+      const s = getState();
+      const ls = s.layers[layer];
+      if (!ls) return;
+      if (session.mixer) session.mixer.setLayerGain(layer, (ls.volume ?? 0) / 100);
+
+      if (layer === 'binaural' && session.binaural) {
+        session.binaural.setVolume(ls.volume ?? 15);
+        if (ls.enabled) session.binaural.start();
+        else session.binaural.stop();
+      }
+      if (layer === 'atmosphere' && session.atmosphere) {
+        session.atmosphere.setVolume(ls.volume ?? 60);
+        if (ls.enabled && ls.texture) session.atmosphere.start(ls.texture);
+        else session.atmosphere.stop();
+      }
+      if (layer === 'nature' && session.nature) {
+        // Register the track lazily (adapter maps catalogue -> engine shape).
+        if (ls.trackId) {
+          const entry = library.byId.get(ls.trackId);
+          if (entry && session.nature.getState(ls.trackId) === undefined) {
+            session.nature.register(natureTrackMeta(entry));
+          }
+          session.nature.setVolume(ls.trackId, ls.volume ?? 70);
+          // Pending/missing tracks never play; the engine surfaces 'missing'.
+          if (ls.enabled) session.nature.play(ls.trackId);
+          else session.nature.stop(ls.trackId);
+        }
+      }
+    },
+  };
+
+  // 5. Mount UI + subscribe once.
+  navigation.render('home');
+  soundscapesView.render();
+  player.mount();
+  studio.mount();
+  renderFavorites();
+
+  if (els.homeStart) {
+    els.homeStart.addEventListener('click', () => {
+      const first = soundscapes.soundscapes[0];
+      if (first) controller._track(controller.selectAndStart(first.id));
+    });
+  }
+
+  const rerender = () => {
+    player.update();
+    studio.update();
+  };
+  state.subscribe(rerender);
+  rerender();
+
+  function renderFavorites() {
+    if (!els.favList) return;
+    els.favList.replaceChildren();
+    const favs = getState().favorites;
+    if (!favs.length) {
+      const p = document.createElement('p');
+      p.className = 'section-intro';
+      p.textContent = 'No favorites yet. Tap the star on a soundscape to save it here.';
+      els.favList.append(p);
+      return;
+    }
+    for (const id of favs) {
+      const s = soundscapes.byId.get(id);
+      if (!s) continue;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn--block';
+      btn.textContent = s.name;
+      btn.addEventListener('click', () => controller._track(controller.selectAndStart(id)));
+      els.favList.append(btn);
+    }
+  }
+
+  // Keep favorites list in sync when favorites change.
+  state.subscribe(renderFavorites);
+
+  return controller;
+}
+
+/** Shallow helper: attach the human soundscape name onto a state snapshot. */
+function withSoundscapeName(state, byId) {
+  if (!state.activeSoundscapeId) return state;
+  const s = byId.get(state.activeSoundscapeId);
+  return s ? { ...state, soundscapeName: s.name } : state;
+}
+
+/**
+ * Backwards-compatible bootstrap. The shell (index.html) calls init(); when the
+ * full app shell is present we build the real app, otherwise we leave the
+ * honest placeholder message in place.
+ */
+export function init(root = typeof document !== 'undefined' ? document.getElementById('app') : null) {
   if (!root) return;
-  // Minimal, honest placeholder until the feature modules land.
+  if (typeof document !== 'undefined' && document.getElementById('views')) {
+    createApp().catch((err) => {
+      // Surface a clear, honest failure instead of a silent broken UI.
+      console.error('Stillness Studio failed to start:', err);
+      const status = document.getElementById('boot-status');
+      if (status) status.textContent = 'Something went wrong starting the app.';
+    });
+    return;
+  }
   root.querySelector('p')?.replaceChildren(
     document.createTextNode('Stereo headphones required. Keep the volume low and comfortable.'),
   );

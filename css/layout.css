@@ -1,0 +1,82 @@
+/*
+ * layout.css - app shell layout: header, scrollable view area, bottom nav.
+ *
+ * Mobile-first single column. A sticky bottom navigation bar keeps the primary
+ * destinations reachable with a thumb. Content never exceeds the viewport width.
+ */
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 720px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.app-header {
+  padding: var(--space-4) var(--space-4) var(--space-2);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  letter-spacing: 0.01em;
+}
+
+.app-header .tagline {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+}
+
+/* The scrollable region between header and the player/nav. */
+.app-main {
+  flex: 1 1 auto;
+  padding: var(--space-3) var(--space-4) var(--space-6);
+  width: 100%;
+}
+
+.view {
+  display: none;
+}
+
+.view.is-active {
+  display: block;
+}
+
+.view > h2 {
+  margin-top: var(--space-2);
+}
+
+/* Bottom navigation: full-width, evenly spaced, large tap targets. */
+.app-nav {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: space-around;
+  gap: var(--space-1);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-1) var(--space-1) env(safe-area-inset-bottom, var(--space-1));
+}
+
+.section-intro {
+  color: var(--color-text-muted);
+  font-size: var(--fs-sm);
+  margin-bottom: var(--space-4);
+}
+
+/* A simple responsive grid for cards; one column on phones. */
+.card-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-3);
+}
+
+@media (min-width: 560px) {
+  .card-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

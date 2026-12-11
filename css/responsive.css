@@ -1,0 +1,46 @@
+/*
+ * responsive.css - width-driven refinements.
+ *
+ * The base styles are mobile-first and already fit the smallest supported width
+ * (320px) with no horizontal scroll. These rules only enhance larger phones and
+ * small tablets; nothing here introduces fixed widths that could overflow a
+ * narrow viewport.
+ */
+
+/* Guard rail: nothing should ever force the body wider than the viewport. */
+html,
+body {
+  max-width: 100%;
+}
+
+/* Very small phones (<=360px): tighten horizontal padding a touch. */
+@media (max-width: 360px) {
+  .app-header,
+  .app-main,
+  .player {
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
+  }
+
+  .nav-item {
+    font-size: 0.75rem;
+  }
+}
+
+/* Larger phones / small tablets: a little more breathing room. */
+@media (min-width: 480px) {
+  .app-main {
+    padding-left: var(--space-5);
+    padding-right: var(--space-5);
+  }
+}
+
+/* Make long media rows wrap rather than overflow. */
+.soundscape-card__meta,
+.player__bar {
+  min-width: 0;
+}
+
+.soundscape-card__meta > * {
+  min-width: 0;
+}

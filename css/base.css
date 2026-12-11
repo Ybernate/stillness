@@ -1,0 +1,152 @@
+/*
+ * base.css - design tokens, reset, typography.
+ *
+ * Calm, warm-neutral, minimalist palette with a single natural accent. Rounding
+ * is restrained; gradients/blur/heavy shadows are avoided by design. Mobile-first.
+ * Respects prefers-reduced-motion and prefers-color-scheme.
+ */
+
+:root {
+  /* Warm-neutral surfaces + a single sage/green natural accent. */
+  --color-bg: #f4f1ec;
+  --color-surface: #fbf9f5;
+  --color-surface-sunken: #efeae1;
+  --color-border: #ddd6ca;
+  --color-text: #2e2a25;
+  --color-text-muted: #6f675c;
+  --color-accent: #5a7d5a;
+  --color-accent-strong: #3f5c3f;
+  --color-accent-contrast: #ffffff;
+  --color-danger: #9a5b4a;
+  --color-focus: #2f6b8f;
+
+  /* Status colours are paired with text/icons so colour is never the only cue. */
+  --color-ok: #4f7a4f;
+  --color-warn: #9a7b3a;
+  --color-missing: #8a7f70;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --fs-sm: 0.8125rem;
+  --fs-base: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.6rem;
+  --lh: 1.5;
+
+  /* Restrained rounding + spacing scale. */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --tap-target: 44px; /* minimum touch target */
+  --shadow-soft: 0 1px 2px rgba(46, 42, 37, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #201e1b;
+    --color-surface: #272420;
+    --color-surface-sunken: #1b1916;
+    --color-border: #3a352f;
+    --color-text: #ece7df;
+    --color-text-muted: #a79f93;
+    --color-accent: #8bb08b;
+    --color-accent-strong: #a9c9a9;
+    --color-accent-contrast: #1b1916;
+    --color-danger: #c88a77;
+    --color-focus: #7fb8d8;
+    --color-ok: #8bb08b;
+    --color-warn: #c7a75f;
+    --color-missing: #9a9185;
+    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--lh);
+  /* Prevent any horizontal scroll from 320px up. */
+  overflow-x: hidden;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 0 0 var(--space-3);
+}
+
+h1 {
+  font-size: var(--fs-xl);
+}
+h2 {
+  font-size: var(--fs-lg);
+}
+h3 {
+  font-size: var(--fs-base);
+}
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+a {
+  color: var(--color-accent-strong);
+}
+
+img,
+canvas {
+  max-width: 100%;
+  display: block;
+}
+
+/* Visible focus for keyboard users on every interactive element. */
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Accessible visually-hidden helper for labels/status text. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

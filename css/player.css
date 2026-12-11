@@ -1,0 +1,107 @@
+/*
+ * player.css - the minimal transport bar and the expanded studio panel.
+ *
+ * The minimal player sits just above the bottom navigation. It shows the
+ * current soundscape, a status line, play/pause + stop, master volume, and an
+ * expand control. Minimising never stops playback; it only hides the expanded
+ * studio.
+ */
+
+.player {
+  position: sticky;
+  bottom: 0;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-2) var(--space-4);
+}
+
+/* Hidden until a session is active so the UI is honest about state. */
+.player[hidden] {
+  display: none;
+}
+
+.player__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.player__info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.player__title {
+  margin: 0;
+  font-size: var(--fs-base);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player__status {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+}
+
+.player__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+}
+
+.player__master {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.player__master label {
+  font-size: var(--fs-sm);
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+/* Expanded studio: the full mixer. Collapses to hidden when minimised. */
+.studio {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.studio[hidden] {
+  display: none;
+}
+
+.layer {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.layer:last-child {
+  border-bottom: 0;
+}
+
+.layer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.layer__name {
+  font-weight: 600;
+}
+
+.studio__group {
+  margin-top: var(--space-4);
+}
+
+.studio__group h3 {
+  margin-bottom: var(--space-2);
+}
