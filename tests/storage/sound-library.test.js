@@ -44,6 +44,36 @@ function pendingSlot(overrides = {}) {
   };
 }
 
+/**
+ * A filled slot backed by a REAL committed file. ocean-rich.ogg is a genuine
+ * stereo 48000 Hz Ogg Vorbis preview (~100.9s), so its declared channels /
+ * sample_rate / duration match the parsed header. Tests override individual
+ * fields to exercise the new bundled-slot checks.
+ */
+function filledSlot(overrides = {}) {
+  return {
+    id: 'ocean-rich',
+    environment: 'ocean',
+    style: 'rich',
+    title: 'Crashing Surf',
+    description: 'Powerful breaking surf.',
+    file: 'assets/audio/ocean/ocean-rich.ogg',
+    format: 'ogg',
+    duration_seconds: 100.887,
+    channels: 2,
+    sample_rate: 48000,
+    license: 'CC0 1.0',
+    source_url: 'https://freesound.org/people/bassimat/sounds/861756/',
+    creator: 'bassimat',
+    attribution: 'Public domain under CC0 1.0.',
+    loop_start: 1.5,
+    loop_end: 99.387,
+    offline_available: true,
+    status: 'bundled',
+    ...overrides,
+  };
+}
+
 describe('sound-library.json schema + integrity (validateLibrary)', () => {
   it('accepts a correctly-pending slot', () => {
     const report = validateLibrary({ sounds: [pendingSlot()] }, { baseDir: repoRoot });
@@ -140,6 +170,62 @@ describe('sound-library.json schema + integrity (validateLibrary)', () => {
     );
     expect(inverted.ok).toBe(false);
     expect(inverted.errors.some((e) => e.includes('before loop_start'))).toBe(true);
+  });
+
+  it('accepts a correctly-filled slot backed by its real file', () => {
+    const report = validateLibrary({ sounds: [filledSlot()] }, { baseDir: repoRoot });
+    expect(report.ok).toBe(true);
+    expect(report.errors).toEqual([]);
+    expect(report.filled).toHaveLength(1);
+  });
+
+  it('rejects a filled slot missing any of license/creator/source_url/attribution', () => {
+    for (const field of ['license', 'creator', 'source_url', 'attribution']) {
+      const withNull = validateLibrary(
+        { sounds: [filledSlot({ [field]: null })] },
+        { baseDir: repoRoot },
+      );
+      expect(withNull.ok).toBe(false);
+      expect(
+        withNull.errors.some((e) => e.includes(`"${field}"`) && e.includes('missing/empty')),
+      ).toBe(true);
+
+      const withEmpty = validateLibrary(
+        { sounds: [filledSlot({ [field]: '   ' })] },
+        { baseDir: repoRoot },
+      );
+      expect(withEmpty.ok).toBe(false);
+      expect(
+        withEmpty.errors.some((e) => e.includes(`"${field}"`) && e.includes('missing/empty')),
+      ).toBe(true);
+    }
+  });
+
+  it('rejects a filled slot whose declared channels contradict the real file', () => {
+    const report = validateLibrary(
+      { sounds: [filledSlot({ channels: 1 })] },
+      { baseDir: repoRoot },
+    );
+    expect(report.ok).toBe(false);
+    expect(report.errors.some((e) => e.includes('declared channels'))).toBe(true);
+  });
+
+  it('rejects a filled slot whose declared sample_rate contradicts the real file', () => {
+    const report = validateLibrary(
+      { sounds: [filledSlot({ sample_rate: 22050 })] },
+      { baseDir: repoRoot },
+    );
+    expect(report.ok).toBe(false);
+    expect(report.errors.some((e) => e.includes('declared sample_rate'))).toBe(true);
+  });
+
+  it('rejects a filled slot whose declared duration contradicts the real file', () => {
+    const report = validateLibrary(
+      { sounds: [filledSlot({ duration_seconds: 5, loop_end: 4 })] },
+      { baseDir: repoRoot },
+    );
+    expect(report.ok).toBe(false);
+    expect(report.errors.some((e) => e.includes('duration'))).toBe(true);
   });
 });
 

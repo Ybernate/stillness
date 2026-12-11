@@ -8,6 +8,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "validate-assets": "node scripts/validate-sound-library.mjs",
+    "acquire": "node scripts/acquire-sounds.mjs",
     "serve": "http-server . -p 8080 -c-1"
   },
   "devDependencies": {

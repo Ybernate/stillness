@@ -33,63 +33,93 @@ npm run validate-assets # node scripts/validate-sound-library.mjs
 
 ## Actual executed results
 
+These results are from the re-run after the Freesound acquisition work (all 14
+natural-sound slots now bundled). They supersede the earlier all-pending run
+(which was 21 files / 182 tests).
+
 ### `npm test` (vitest run) - final run
 
 All suites passed. Real summary quoted from the final run:
 
 ```
- Test Files  21 passed (21)
-      Tests  182 passed (182)
-   Duration  2.67s (transform 449ms, setup 0ms, collect 1.33s, tests 1.17s, environment 9.03s, prepare 1.61s)
+ Test Files  22 passed (22)
+      Tests  217 passed (217)
+   Duration  2.79s (transform 463ms, setup 0ms, collect 1.13s, tests 1.51s, environment 9.42s, prepare 1.76s)
 ```
 
 Per-file breakdown (all passed):
 
 | Test file | Tests | Result |
 |-----------|------:|--------|
-| tests/meditation/breathing-engine.test.js | 16 | passed |
 | tests/storage/offline.test.js | 14 | passed |
+| tests/meditation/breathing-engine.test.js | 16 | passed |
 | tests/integration/pwa.test.js | 15 | passed |
 | tests/visuals/visual-manager.test.js | 8 | passed |
-| tests/storage/sound-library.test.js | 20 | passed |
-| tests/integration/app-ui.test.js | 8 | passed |
+| tests/storage/sound-library.test.js | 25 | passed |
+| tests/audio/nature-playback.test.js | 30 | passed |
 | tests/meditation/meditation-integration.test.js | 7 | passed |
 | tests/integration/soundscape.test.js | 10 | passed |
-| tests/audio/audio-session.test.js | 14 | passed |
 | tests/audio/nature-engine.test.js | 8 | passed |
+| tests/audio/audio-session.test.js | 14 | passed |
 | tests/audio/binaural-engine.test.js | 6 | passed |
 | tests/meditation/meditation-sessions.test.js | 9 | passed |
-| tests/setup/harness.test.js | 5 | passed |
+| tests/integration/app-ui.test.js | 8 | passed |
 | tests/visuals/analyser-tap.test.js | 6 | passed |
+| tests/setup/harness.test.js | 5 | passed |
 | tests/audio/mixer.test.js | 6 | passed |
-| tests/meditation/meditation-timer.test.js | 5 | passed |
 | tests/meditation/breathing-guide.test.js | 4 | passed |
+| tests/meditation/meditation-timer.test.js | 5 | passed |
 | tests/meditation/reflection-notes.test.js | 8 | passed |
 | tests/storage/preferences.test.js | 5 | passed |
 | tests/storage/preset-storage.test.js | 6 | passed |
 | tests/visuals/audio-visualizer.test.js | 2 | passed |
-| **Total** | **182** | **21 files passed** |
+| **Total** | **217** | **22 files passed** |
 
-> The sound-library suite intentionally drives the asset validator with a
-> deliberately-invalid fixture and asserts it is rejected. The validator prints
-> a `VALIDATION FAILED ...` line to stdout during that negative test; this is
-> the **expected** output of a passing test, not a failure of the suite.
+Changes since the previous run:
+
+- **New file `tests/audio/nature-playback.test.js` (30 tests).** For each of the
+  14 bundled slots it reads the real `.ogg` bytes, injects them through
+  `NatureEngine`'s `fetchAudio`, and asserts the engine reaches `playing`, loops
+  with `loopStart`/`loopEnd` inside the buffer duration, uses a single buffer
+  source (no stacking), fetches lazily/once, and pauses/replays/stops per the
+  engine contract, plus a crossfade case between two slots. It **also** parses
+  each file's real Ogg header with the shared helper and asserts channels /
+  sample rate / duration, so it fails if a file is missing or corrupt. (This is
+  a decodability + wiring check, **not** an acoustic-quality judgement; see the
+  listening caveat below.)
+- **`tests/storage/sound-library.test.js` grew from 20 to 25 tests** to cover the
+  extended validator rules (a bundled slot missing any provenance field, or whose
+  declared channels / sample rate / duration contradict its real Ogg header, is
+  rejected).
+
+> Two suites intentionally drive the asset validator with deliberately-invalid
+> inputs and assert rejection. The validator prints `VALIDATION FAILED ...` lines
+> to stdout during those negative tests; that is the **expected** output of a
+> passing test, not a failure of the suite.
 
 ### `npm run validate-assets` - final run
 
 Passed. Real output quoted from the final run:
 
 ```
-Total slots:   14
-Filled (offline_available:true, verified file):  0
-Pending (offline_available:false, not acquired): 14
-...
+Filled slots:
+  + rain-minimal     assets/audio/rain/rain-minimal.ogg  [CC0 1.0]
+  + rain-rich        assets/audio/rain/rain-rich.ogg  [CC0 1.0]
+  + ocean-minimal    assets/audio/ocean/ocean-minimal.ogg  [CC BY 4.0]
+  ... (14 filled slots)
+Pending slots (license could not be verified in this environment):
 VALIDATION PASSED: every slot is internally consistent and honestly declared.
 ```
 
-Exit code 0. The validator confirms all 14 natural-sound slots are honestly
-`pending-acquisition` with no fabricated metadata. See
-[`sound-asset-catalogue.md`](./sound-asset-catalogue.md).
+Exit code 0. The validator confirms all **14 filled / 0 pending** natural-sound
+slots are internally consistent: every bundled slot has a real readable Ogg file
+whose parsed channels / sample rate / duration match its declared metadata and
+carries complete verbatim provenance. The validator was extended in this work to
+enforce those filled-slot rules (non-empty license / creator / source_url /
+attribution, and Ogg-header consistency within a 1s duration tolerance) on top of
+its existing pending-slot and file-existence checks. See
+[`sound-asset-catalogue.md`](./sound-asset-catalogue.md) and
+[`ATTRIBUTION.md`](./ATTRIBUTION.md).
 
 ## What each area tests
 
@@ -118,10 +148,19 @@ Exit code 0. The validator confirms all 14 natural-sound slots are honestly
 
 - **No real-device/browser testing** (stated above). iOS/Android behaviour is
   reasoned, not measured.
-- **Nature audio is entirely pending.** 0 of 14 slots are filled because
-  per-file licenses could not be genuinely verified in this environment. The
-  library system is complete and tested; it ships with no recordings bundled.
-  The binaural and atmosphere layers do not depend on downloads.
+- **Nature audio is now fully bundled, but was selected from metadata, not by
+  ear.** All 14 of 14 slots are filled with authentic Freesound HQ Ogg previews
+  (12 CC0 + 2 CC BY 4.0). True audio listening was **not** performed: this
+  environment cannot decode Ogg (the jsdom Web Audio mock's `decodeAudioData`
+  returns a stub buffer), so curation used title / tags / description / duration
+  / channels / sample rate only. The `tests/audio/nature-playback.test.js` suite
+  proves each file is a **decodable Ogg Vorbis stream and is wired correctly
+  through `NatureEngine`** (loop bounds, single source, lazy fetch, play/pause/
+  stop/crossfade); it does **not** prove acoustic quality (no check for clipping,
+  stray voices, or audible loop seams). Two picks (`wind-rich`, `night-minimal`)
+  are lower-confidence from metadata alone and are flagged for re-audition before
+  a public release; see [`ATTRIBUTION.md`](./ATTRIBUTION.md). The binaural and
+  atmosphere layers do not depend on these downloads.
 - **Binaural isolation is proven by graph construction only**, not by acoustic
   measurement.
 - **Long sessions / background audio are reasoned about, not soak-tested.** No

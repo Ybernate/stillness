@@ -84,24 +84,26 @@ describe('soundscapeToConfig honest layer mapping', () => {
     expect(config.layers.binaural).toBeUndefined();
   });
 
-  it('marks a pending nature track as unavailable and does not auto-enable it', async () => {
+  it('mirrors the nature track availability from the referenced library slot', async () => {
     const library = await loadSoundLibrary({ data: libraryData });
     const forestFocus = soundscapeData.soundscapes.find((s) => s.id === 'forest-focus');
     const config = soundscapeToConfig(forestFocus, library.byId);
-    // Every library slot is currently pending => nature is unavailable + off.
-    expect(config.layers.nature.available).toBe(false);
-    expect(config.layers.nature.enabled).toBe(false);
-    // But the binaural layer it opts into is still enabled and playable.
+    const slot = library.byId.get(forestFocus.nature.trackId);
+    // The layer's availability must track the real slot state (bundled vs pending),
+    // never fabricate a state the catalogue does not declare.
+    expect(config.layers.nature.available).toBe(slot.offline_available === true);
+    // The binaural layer it opts into is still enabled and playable.
     expect(config.layers.binaural.enabled).toBe(true);
   });
 
   it('adapts catalogue fields to the nature-engine register() shape', () => {
     const entry = libraryData.sounds[0];
     const meta = natureTrackMeta(entry);
+    // A bundled slot exposes its file url + offline flag; a pending slot has url:null.
     expect(meta).toMatchObject({
       id: entry.id,
-      url: null, // pending => no url
-      offlineAvailable: false,
+      url: entry.offline_available ? entry.file : null,
+      offlineAvailable: entry.offline_available === true,
       loop: true,
       loopStart: entry.loop_start,
       loopEnd: entry.loop_end,

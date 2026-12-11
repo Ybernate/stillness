@@ -11,7 +11,11 @@
  *   - No duplicate ids.
  *   - loop_start/loop_end are within [0, duration_seconds].
  *   - offline_available:true  => the file must exist, be readable, be non-empty,
- *     and its extension must match the declared `format`.
+ *     and its extension must match the declared `format`; license, creator,
+ *     source_url AND attribution MUST all be present and non-empty (a bundled
+ *     asset without honest provenance / attribution is rejected); and the
+ *     declared channels / sample_rate / duration_seconds must match the real
+ *     Ogg Vorbis header of the file (duration within a small tolerance).
  *   - offline_available:false => the file MAY be absent, AND license, creator,
  *     source_url and attribution MUST be null/empty. This rejects any fabricated
  *     licensing metadata attached to an asset that is not actually bundled.
@@ -31,6 +35,10 @@
 import { readFileSync, statSync, accessSync, constants } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { parseOggVorbisHeader } from './ogg-metadata.mjs';
+
+/** Tolerance (seconds) allowed between declared and parsed Ogg duration. */
+export const DURATION_TOLERANCE_SECONDS = 1;
 
 export const KNOWN_ENVIRONMENTS = Object.freeze([
   'rain',
@@ -177,6 +185,18 @@ export function validateLibrary(data, opts = {}) {
 
     // Offline-availability rules.
     if (entry.offline_available === true) {
+      // A bundled asset MUST carry complete, honest provenance. This is the
+      // inverse of the pending-slot rule: license, creator, source_url and
+      // attribution must all be present and non-empty, so a filled slot can
+      // never ship with missing attribution or anonymous provenance.
+      for (const field of PROVENANCE_FIELDS) {
+        if (!(field in entry) || isEmptyProvenance(entry[field])) {
+          push(
+            `offline_available:true but "${field}" is missing/empty; bundled slots must carry non-empty license/creator/source_url/attribution.`,
+          );
+        }
+      }
+
       if (typeof entry.file !== 'string' || entry.file.length === 0) {
         push('offline_available:true but no file path.');
       } else {
@@ -188,8 +208,8 @@ export function validateLibrary(data, opts = {}) {
           push(`offline_available:true but file is not readable: ${entry.file}`);
           ok = false;
         }
+        let size = -1;
         if (ok) {
-          let size = -1;
           try {
             size = statSync(abs).size;
           } catch {
@@ -197,6 +217,7 @@ export function validateLibrary(data, opts = {}) {
           }
           if (size <= 0) {
             push(`offline_available:true but file is empty or unreadable: ${entry.file}`);
+            ok = false;
           }
         }
         // Extension must match declared format.
@@ -204,6 +225,38 @@ export function validateLibrary(data, opts = {}) {
           const ext = path.extname(entry.file).replace(/^\./, '').toLowerCase();
           if (ext !== entry.format.toLowerCase()) {
             push(`file extension ".${ext}" does not match declared format "${entry.format}".`);
+          }
+        }
+        // Declared channels / sample_rate / duration must match the real Ogg
+        // Vorbis header. This is parsed from the container bytes (zero
+        // dependency, shared with the acquisition script) and would fail if a
+        // file were corrupt or if the catalogue metadata were fabricated.
+        if (ok && size > 0) {
+          let header = null;
+          try {
+            header = parseOggVorbisHeader(readFileSync(abs));
+          } catch (err) {
+            push(`offline_available:true but file is not a decodable Ogg Vorbis stream: ${err.message}`);
+          }
+          if (header) {
+            if (typeof entry.channels === 'number' && entry.channels !== header.channels) {
+              push(
+                `declared channels ${entry.channels} do not match the file header (${header.channels}).`,
+              );
+            }
+            if (typeof entry.sample_rate === 'number' && entry.sample_rate !== header.sampleRate) {
+              push(
+                `declared sample_rate ${entry.sample_rate} does not match the file header (${header.sampleRate}).`,
+              );
+            }
+            if (
+              typeof entry.duration_seconds === 'number' &&
+              Math.abs(entry.duration_seconds - header.duration) > DURATION_TOLERANCE_SECONDS
+            ) {
+              push(
+                `declared duration_seconds ${entry.duration_seconds} differs from the file header duration ${header.duration.toFixed(3)} by more than ${DURATION_TOLERANCE_SECONDS}s.`,
+              );
+            }
           }
         }
       }
