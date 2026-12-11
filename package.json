@@ -1,0 +1,18 @@
+{
+  "name": "stillness-studio",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Mobile-first, offline-capable PWA soundscape + meditation studio (vanilla HTML/CSS/JS, Web Audio API). Zero runtime dependencies.",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "validate-assets": "node scripts/validate-sound-library.mjs",
+    "serve": "http-server . -p 8080 -c-1"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.9"
+  }
+}
